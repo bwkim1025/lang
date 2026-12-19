@@ -99,7 +99,7 @@ function ring(score) {
   const radius = 31;
   const circ = 2 * Math.PI * radius;
   const dash = Math.max(0, Math.min(100, score)) / 100 * circ;
-  return `<div class="ring" role="img" aria-label="점수 ${score}점"><svg viewBox="0 0 76 76"><circle cx="38" cy="38" r="31" fill="none" stroke="var(--sub)" stroke-width="8"/><circle cx="38" cy="38" r="31" fill="none" stroke="var(--c)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${dash.toFixed(1)} ${(circ - dash).toFixed(1)}"/></svg><b>${score}</b></div>`;
+  return `<div class="ring" role="img" aria-label="인식 문장 유사도 ${score}점"><svg viewBox="0 0 76 76"><circle cx="38" cy="38" r="31" fill="none" stroke="var(--sub)" stroke-width="8"/><circle cx="38" cy="38" r="31" fill="none" stroke="var(--c)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${dash.toFixed(1)} ${(circ - dash).toFixed(1)}"/></svg><b>${score}</b></div>`;
 }
 
 function scoreClass(score) {
@@ -424,7 +424,7 @@ function lessonPreview() {
       ${ui.error?`<p role="alert">${esc(ui.error)}</p>`:""}
     </div>
     <div class="s-controls"><a href="${practiceHash(track.id,lesson.id,index)}">${I.mic} 따라 말하기</a><button type="button" data-action="preview-next">다음 문장 ${I.next}</button></div>
-    <p class="s-note">녹음은 이 화면에서만 들을 수 있어요.</p>
+    <p class="s-note">기기 음성과 내 녹음을 비교해 보세요. 녹음은 새로고침하면 사라져요.</p>
     <div class="card s-tip"><div>${I.info}</div><div><h3>발음 포인트</h3>${esc(sentence.tip)}</div></div>
     ${voiceMenu(track.lang)}
   </section>`;
@@ -465,7 +465,7 @@ function viewHome() {
     : `<p class="empty">아직 복습할 문장이 없어요. 말하기를 하면 점수가 낮은 문장이 여기 모여요.</p>`;
   const chart = stats.week.map((day) => `<div class="col${day.today ? " today" : ""}"><i style="height:${Math.max(3, Math.round((day.count / maxWeek) * 100))}%"></i><span>${day.day}</span></div>`).join("");
   const rail = `<aside class="rail home-rail">${TRACKS.map((track) => lessonListCard(track)).join("")}</aside>`;
-  const body = `<header class="top s-top">${mark()}<h1>땡이네 발음 연습</h1><button type="button" data-action="preview-help" aria-label="연습하는 방법">${I.info}</button><button type="button" data-action="preview-theme" aria-label="화면 밝기 전환"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14a8.5 8.5 0 0 1-10-10A8.5 8.5 0 1 0 20 14Z"/></svg></button></header><dialog id="preview-help" aria-labelledby="preview-title"><h2 id="preview-title">연습하는 방법</h2><p>문장을 듣고 속도와 모범 음성을 골라 보세요. ‘따라 말하기’에서 녹음한 뒤 내 목소리와 비교할 수 있어요. 기기 음성에 따라 인터넷이 필요할 수 있어요.</p><form method="dialog"><button class="btn primary">닫기</button></form></dialog><div class="home">${rail}<div class="colA">${lessonPreview()}<section class="hero" aria-label="오늘 연습"><div class="l"><span class="lab">오늘 연습 · ${esc(stats.todayLabel)}</span><div class="big"><b>${stats.todayCount}</b><span>문장</span></div><div class="kpis"><span class="stat">${I.flame}연속 ${stats.streak}일</span><span class="stat">${I.chart}최근 7일 ${stats.weekTotal}문장</span></div></div><div class="week">${week}</div></section>${practiceCard(stats)}<div class="tracks">${tracks}</div></div><div class="colB"><section class="card"><div class="card-h"><h2>복습 · 최근 많이 틀린 문장</h2></div><div>${reviewHtml}</div></section><section class="card"><div class="card-h"><h2>최근 7일</h2><a class="more" href="${statsHash()}">기록 보기${I.next}</a></div><div class="chart" style="height:96px; grid-template-columns: repeat(7, 1fr)" role="img" aria-label="최근 7일 연습 문장 수">${chart}</div></section></div></div>`;
+  const body = `<header class="top s-top">${mark()}<h1>땡이네 발음 연습</h1><button type="button" data-action="preview-help" aria-label="연습하는 방법">${I.info}</button><button type="button" data-action="preview-theme" aria-label="화면 밝기 전환"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14a8.5 8.5 0 0 1-10-10A8.5 8.5 0 1 0 20 14Z"/></svg></button></header><dialog id="preview-help" aria-labelledby="preview-title"><h2 id="preview-title">연습하는 방법</h2><p>문장을 듣고 속도와 모범 음성을 골라 보세요. ‘따라 말하기’에서 녹음한 뒤 내 목소리와 비교할 수 있어요. 기기 음성에 따라 인터넷이 필요할 수 있어요.</p><form method="dialog"><button class="btn primary">닫기</button></form></dialog><div class="home">${rail}<div class="colA">${lessonPreview()}<section class="hero" aria-label="오늘 연습"><div class="l"><span class="lab">오늘 연습 · ${esc(stats.todayLabel)}</span><div class="big"><b>${stats.todayCount}</b><span>문장</span></div><div class="kpis"><span class="stat">${I.flame}연속 ${stats.streak}일</span><span class="stat">${I.chart}최근 7일 ${stats.weekTotal}문장</span></div></div><div class="week">${week}</div></section>${practiceCard(stats)}<div class="tracks">${tracks}</div></div><div class="colB"><section class="card"><div class="card-h"><h2>다시 연습할 문장</h2></div><div>${reviewHtml}</div></section><section class="card"><div class="card-h"><h2>최근 7일</h2><a class="more" href="${statsHash()}">기록 보기${I.next}</a></div><div class="chart" style="height:96px; grid-template-columns: repeat(7, 1fr)" role="img" aria-label="최근 7일 연습 문장 수">${chart}</div></section></div></div>`;
   return shell("home", false, body);
 }
 
@@ -506,9 +506,9 @@ function viewStats() {
   const sounds = mistakeSounds(progress);
   const soundRows = sounds.length
     ? sounds.map((sound, index) => `<div class="row"><span class="rk">${index + 1}</span><span class="tx"><span class="t1">${esc(sound.label)}</span><span class="t2">${esc(sound.examples.join(", "))}</span></span><span class="bar"><i style="width:${Math.round((sound.count / sounds[0].count) * 100)}%"></i></span><span class="cnt">${sound.count}</span></div>`).join("")
-    : `<p class="empty">아직 모을 발음이 없어요. 말하기를 하면 자주 틀린 소리가 여기 모여요.</p>`;
+    : `<p class="empty">인식 문장과 목표가 다른 부분에서 연습할 소리를 모아 드려요.</p>`;
   const rail = `<aside class="rail stats-rail">${nextCards()}${recentRecordsCard(8)}</aside>`;
-  const body = `<header class="top"><h1>기록</h1></header><div class="stats"><div class="colA"><div class="sum"><div class="card"><span class="k">최근 7일</span><span class="v">${stats.weekTotal}<small>문장</small></span></div><div class="card"><span class="k">연속</span><span class="v">${stats.streak}<small>일</small></span></div><div class="card"><span class="k">평균 점수</span><span class="v">${stats.average == null ? "—" : stats.average}<small>점</small></span></div></div><section class="card"><div class="card-h"><h2>날짜별 연습량</h2><span class="tag plain" style="margin-left:auto">최근 14일</span></div><div class="chart" role="img" aria-label="최근 14일 연습 문장 수">${chart}</div></section>${transferCard(stats)}</div><div class="colB"><section class="card"><div class="card-h"><h2>트랙별 평균</h2></div>${tracks}</section><section class="card top5"><div class="card-h"><h2>자주 틀리는 소리</h2></div><div>${soundRows}</div></section></div>${rail}</div>`;
+  const body = `<header class="top"><h1>기록</h1></header><div class="stats"><div class="colA"><div class="sum"><div class="card"><span class="k">최근 7일</span><span class="v">${stats.weekTotal}<small>문장</small></span></div><div class="card"><span class="k">연속</span><span class="v">${stats.streak}<small>일</small></span></div><div class="card"><span class="k">평균 점수</span><span class="v">${stats.average == null ? "—" : stats.average}<small>점</small></span></div></div><section class="card"><div class="card-h"><h2>날짜별 연습량</h2><span class="tag plain" style="margin-left:auto">최근 14일</span></div><div class="chart" role="img" aria-label="최근 14일 연습 문장 수">${chart}</div></section>${transferCard(stats)}</div><div class="colB"><section class="card"><div class="card-h"><h2>트랙별 평균</h2></div><p class="empty">인식 문장 유사도와 자가 평가가 함께 반영돼요. 강세와 억양은 점수에 포함되지 않아요.</p>${tracks}</section><section class="card top5"><div class="card-h"><h2>다시 들어볼 소리</h2></div><p class="empty">인식된 글자를 바탕으로 고른 연습 후보예요. 녹음과 모범 음성을 비교해 보세요.</p><div>${soundRows}</div></section></div>${rail}</div>`;
   return shell("stats", false, body);
 }
 
@@ -551,10 +551,10 @@ function viewPractice(model) {
   const live = busy ? `<div class="live${listening ? "" : " waiting"}">${listening ? `<div class="wave" aria-hidden="true">${bars(16)}</div>` : ""}<span class="time" id="live-time">${esc(liveLabel)}</span></div>` : "";
   const speakLabel = preparing ? "취소" : listening ? "멈추기" : ui.phase === "processing" ? "잠시만요" : unsupported ? "녹음하기" : "말하기";
   const speakAction = busy ? "stop-take" : unsupported ? "record" : "speak";
-  const iosNote = isIosDevice() && support.recognition ? `<p class="empty">아이폰에서는 말하기가 점수만 확인해요. 목소리는 오른쪽 녹음으로 따로 남기세요.</p>` : "";
+  const iosNote = isIosDevice() && support.recognition ? `<p class="empty">아이폰의 말하기는 인식 문장만 비교해요. 목소리는 오른쪽 녹음으로 따로 남기세요.</p>` : "";
   const recordAside = isIosDevice() && support.recognition && support.recording && !clip && !busy;
   const mineLabel = clip ? clock((clip.seconds || 0) * 1000) : recordAside ? "녹음" : "아직 없음";
-  const result = evaluation && !manual ? resultCard(evaluation, best) : "";
+  const result = evaluation && !manual ? resultCard(evaluation, sentence, clip, support.synthesis) : "";
   const self = unsupported || ui.offerManual || manual ? selfCard(manual ? evaluation.score : null) : "";
   const mine = mineCard(sentence, clip);
   const recent = recentCard(attempts, best);
@@ -567,12 +567,17 @@ function viewPractice(model) {
   return shell("practice", true, body);
 }
 
-function resultCard(evaluation, best) {
-  const when = "방금";
-  const bestText = best == null ? "" : ` · 최고 ${best}점`;
-  const hints = (evaluation.hints || []).map((hint, index) => `<li class="hint"><span class="n">${index + 1}</span><span>${esc(hint)}</span></li>`).join("");
+function resultCard(evaluation, sentence, clip, synthesis) {
+  const tips = evaluation.hints?.length ? evaluation.hints : [sentence.tip];
+  const hints = tips.filter(Boolean).slice(0, 2).map((hint, index) => `<li class="hint"><span class="n">${index + 1}</span><span>${esc(hint)}</span></li>`).join("");
+  const compare = ui.result.hasClip && clip && synthesis
+    ? `<button type="button" class="btn line" data-action="mix-compare">${I.swap}${ui.phase === "speaking" ? "재생 중지" : "기기 음성 → 내 녹음 듣기"}</button>`
+    : (!ui.result.hasClip && clip ? '<p class="empty">이번에는 녹음되지 않았어요. 아래 녹음은 지난 시도예요.</p>' : "");
   const lang = evaluation.unitName === "글자" ? "jp" : "en";
-  return `<section class="card result" aria-label="결과"><div class="res-top">${ring(evaluation.score)}<div class="tx"><b>${esc(evaluation.label || scoreLabel(evaluation.score))}</b><span>${when} · ${evaluation.score}점${esc(bestText)}</span></div></div><div class="cmp"><div class="cmp-row"><span class="cmp-lab">목표 문장</span><p class="cmp-txt ${lang}">${cmpHtml(evaluation.compareTarget, true)}</p></div><div class="cmp-row"><span class="cmp-lab">알아들은 말</span><p class="cmp-txt heard ${lang}">${evaluation.compareHeard?.length ? cmpHtml(evaluation.compareHeard, false) : esc(evaluation.recognized || "들은 말이 없습니다.")}</p></div></div><div class="legend"><span><i class="sw ok"></i>맞음</span><span><i class="sw bad"></i>다름 (굵게·물결 밑줄)</span><span><i class="sw miss"></i>빠짐 (점선 밑줄)</span></div>${hints ? `<ol class="hints">${hints}</ol>` : `<p class="empty">어긋난 부분이 없습니다.</p>`}</section>`;
+  return `<section class="card result" aria-label="결과"><div class="res-top">${ring(evaluation.score)}<div class="tx"><b>${esc(evaluation.label || scoreLabel(evaluation.score))}</b><span>목표 ${evaluation.total}${evaluation.unitName} 중 ${evaluation.matched}${evaluation.unitName} 일치</span></div></div>
+    <p class="mean">인식된 문장만 비교해요. 발음과 강세는 녹음으로 직접 확인해 주세요.</p>
+    ${compare}
+    <div class="cmp"><div class="cmp-row"><span class="cmp-lab">목표 문장</span><p class="cmp-txt ${lang}">${cmpHtml(evaluation.compareTarget, true)}</p></div><div class="cmp-row"><span class="cmp-lab">인식된 문장</span><p class="cmp-txt heard ${lang}">${evaluation.compareHeard?.length ? cmpHtml(evaluation.compareHeard, false) : esc(evaluation.recognized || "들은 말이 없습니다.")}</p></div></div><div class="legend"><span><i class="sw ok"></i>일치</span><span><i class="sw bad"></i>다름 (굵게·물결 밑줄)</span><span><i class="sw miss"></i>빠짐 (점선 밑줄)</span></div>${hints ? `<ol class="hints">${hints}</ol>` : `<p class="empty">기기 음성의 박자와 내 녹음을 비교해 보세요.</p>`}</section>`;
 }
 
 function selfCard(selected) {
@@ -814,7 +819,8 @@ function onRecord(model) {
 function applyTakeResult(model, result, recognition) {
   const seconds = ui.startedAt ? (Date.now() - ui.startedAt) / 1000 : 0;
   ui.phase = "idle";
-  if (result?.clip?.blob) saveClip(model.sentence.id, result.clip, seconds);
+  const hasClip = result?.clip?.blob?.size > 0;
+  if (hasClip) saveClip(model.sentence.id, result.clip, seconds);
   const current = activeSentence();
   if (!current || current.sentence.id !== model.sentence.id) {
     paint();
@@ -829,7 +835,7 @@ function applyTakeResult(model, result, recognition) {
       source: "recognition",
     });
     persist();
-    ui.result = { sentenceId: model.sentence.id, evaluation };
+    ui.result = { sentenceId: model.sentence.id, evaluation, hasClip };
     ui.offerManual = false;
     ui.error = result.micError ? micErrorMessage(result.micError) : "";
   } else {
@@ -838,12 +844,13 @@ function applyTakeResult(model, result, recognition) {
     const permission = result?.error === "not-allowed" || result?.error === "service-not-allowed";
     ui.error = permission
       ? recognitionErrorMessage(result.error)
-      : result?.clip?.blob
+      : hasClip
         ? "말을 알아듣지 못했어요. 녹음을 듣고 스스로 점수를 남겨 주세요."
         : "말을 알아듣지 못했어요. 스스로 점수를 남겨 주세요.";
-    if (result?.clip?.blob && !recognition) ui.error = "";
-    if (!result?.clip?.blob && result?.micError) ui.error = micErrorMessage(result.micError);
-    if (!result?.clip?.blob && (permission || result?.micError) && supportState().synthesis) {
+    if (hasClip && !recognition) ui.error = "";
+    if (!hasClip && !recognition && !result?.micError) ui.error = "녹음이 비어 있어요. 다시 녹음해 주세요.";
+    if (!hasClip && result?.micError) ui.error = micErrorMessage(result.micError);
+    if (!hasClip && (permission || result?.micError) && supportState().synthesis) {
       ui.error += " 마이크 없이 ‘듣기’로 연습할 수 있어요.";
     }
   }
