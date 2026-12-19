@@ -84,15 +84,15 @@ function supportState() {
 }
 
 function speedChoice(speed) {
-  return Number(speed) >= 0.9 ? 1 : 0.7;
+  return [.65,.85,1,1.2].includes(Number(speed)) ? Number(speed) : Number(speed) < .8 ? .65 : .85;
 }
 
 function speedName(speed) {
-  return speedChoice(speed) >= 0.9 ? "보통" : "느리게";
+  return speedChoice(speed) + "배";
 }
 
 function mark() {
-  return `<img class="mark" alt="" src="./icons/icon.svg">`;
+  return `<img class="mark" alt="" src="./icons/icon-192.png">`;
 }
 
 function ring(score) {
@@ -381,6 +381,73 @@ async function copyWeek() {
   paint();
 }
 
+// Home is a preview. Browsing sentences here never overwrites a saved score or lesson.
+let preview = null;
+function previewModel(trackId) {
+  const current = currentPlace();
+  if (!trackId && preview) return preview;
+  const track = getTrack(trackId) || current.track;
+  const resume = progress.current?.trackId === track.id;
+  const lesson = resume ? current.lesson : track.lessons.find(l => l.title === (track.id === "ja" ? "병원 일상" : "진료실 대화")) || track.lessons[0];
+  const index = resume ? current.index : resumeIndex(lesson, progress);
+  return { track, lesson, index, sentence:lesson.sentences[index] };
+}
+function availableVoices(lang) {
+  return (window.speechSynthesis?.getVoices?.() || []).filter(v => String(v.lang).toLowerCase().replaceAll("_","-").split("-")[0] === lang.slice(0,2));
+}
+function selectedVoice(lang) {
+  const voices = availableVoices(lang);
+  return voices.find(v => (v.voiceURI || v.name) === progress.voices?.[lang]) || pickVoice(voices, lang);
+}
+function voiceMenu(lang) {
+  const voices = availableVoices(lang);
+  const chosen = progress.voices?.[lang];
+  const best = pickVoice(voices,lang);
+  return `<label class="voice-picker">모범 음성<select data-voice="${esc(lang)}" aria-label="모범 음성"><option value="">${best ? '자동 · '+esc(best.name) : '기기 기본 음성'}</option>${voices.map(v=>`<option value="${esc(v.voiceURI || v.name)}" ${chosen===(v.voiceURI || v.name)?'selected':''}>${esc(v.name)} · ${esc(v.lang)}</option>`).join("")}</select></label>`;
+}
+function speedPicker() {
+  return `<div class="s-rates" role="group" aria-label="듣기 속도">${[.65,.85,1,1.2].map(r=>`<button type="button" data-action="speed" data-speed="${r}" aria-pressed="${speedChoice(progress.speed)===r}">${r}배</button>`).join("")}</div>`;
+}
+function lessonPreview() {
+  const {track, lesson, sentence, index} = previewModel();
+  const isJa = track.id === "ja";
+  const wave = '<div class="s-wave" aria-hidden="true">'+[5,10,8,17,26,34,20,13,19,11,6,14,27,42,31,21,11,7].map((h,i)=>`<i style="height:${h}px;opacity:${.45+i/38};animation-delay:-${i%4*130}ms"></i>`).join('')+'</div>';
+  return `<section class="s-today">
+    <div class="s-row"><h2>오늘의 문장</h2><div class="s-langs" role="group" aria-label="언어">${TRACKS.map(t=>`<button type="button" data-action="preview-track" data-track="${t.id}" aria-pressed="${t===track}">${esc(t.title)}</button>`).join('')}</div></div>
+    <div class="s-hero">
+      <div class="s-row"><b>${esc(lesson.title)}</b><span>${index+1} / ${lesson.sentences.length}</span></div>
+      <div class="s-rail" aria-hidden="true">${lesson.sentences.map((s,i)=>`<i class="${i===index?'now':progress.sentences?.[s.id]?'done':''}"></i>`).join("")}</div>
+      <p class="s-words ${isJa?'jp':'en'}" lang="${track.id}">${isJa?rubyHtml(sentence):englishHtml(sentence)}</p>
+      <p class="s-meaning">${esc(sentence.meaning)}</p>
+      <div class="s-audio ${ui.phase==="speaking"?"active":""}">${wave}<button type="button" data-action="preview-play" aria-label="${ui.phase==="speaking"?"재생 중지":"모범 발음 듣기"}">${ui.phase==="speaking"?I.stop:I.play}</button>${wave}</div>
+      ${speedPicker()}
+      ${ui.error?`<p role="alert">${esc(ui.error)}</p>`:""}
+    </div>
+    <div class="s-controls"><a href="${practiceHash(track.id,lesson.id,index)}">${I.mic} 따라 말하기</a><button type="button" data-action="preview-next">다음 문장 ${I.next}</button></div>
+    <p class="s-note">녹음은 이 화면에서만 들을 수 있어요.</p>
+    <div class="card s-tip"><div>${I.info}</div><div><h3>발음 포인트</h3>${esc(sentence.tip)}</div></div>
+    ${voiceMenu(track.lang)}
+  </section>`;
+}
+function handlePreview(action,button) {
+  if(action==="preview-play") return onListen(previewModel());
+  stopSpeaking();
+  ui.error="";
+  if (action==="preview-track") preview=previewModel(button.dataset.track);
+  if (action==="preview-next") {
+    const {track,lesson,index}=previewModel();
+    const next=neighborSentence(track,lesson.id,index,1) || {lessonId:track.lessons[0].id,index:0};
+    const to=getLesson(track,next.lessonId);
+    preview={track,lesson:to,index:next.index,sentence:to.sentences[next.index]};
+  }
+  if (action==="preview-theme") {
+    const root=document.getElementById("app");
+    root.dataset.appearance=(root.dataset.appearance?root.dataset.appearance==="dark":window.matchMedia("(prefers-color-scheme: dark)").matches)?"light":"dark";
+  }
+  if (action==="preview-help") { document.getElementById("preview-help")?.showModal(); return; }
+  paint();
+}
+
 function viewHome() {
   const stats = buildStats(progress);
   const maxWeek = Math.max(1, ...stats.week.map((day) => day.count));
@@ -398,7 +465,7 @@ function viewHome() {
     : `<p class="empty">아직 복습할 문장이 없어요. 말하기를 하면 점수가 낮은 문장이 여기 모여요.</p>`;
   const chart = stats.week.map((day) => `<div class="col${day.today ? " today" : ""}"><i style="height:${Math.max(3, Math.round((day.count / maxWeek) * 100))}%"></i><span>${day.day}</span></div>`).join("");
   const rail = `<aside class="rail home-rail">${TRACKS.map((track) => lessonListCard(track)).join("")}</aside>`;
-  const body = `<header class="top">${mark()}<h1>땡이네 발음 연습</h1></header><div class="home">${rail}<div class="colA"><section class="hero" aria-label="오늘 연습"><div class="l"><span class="lab">오늘 연습 · ${esc(stats.todayLabel)}</span><div class="big"><b>${stats.todayCount}</b><span>문장</span></div><div class="kpis"><span class="stat">${I.flame}연속 ${stats.streak}일</span><span class="stat">${I.chart}최근 7일 ${stats.weekTotal}문장</span></div></div><div class="week">${week}</div></section>${practiceCard(stats)}<div class="tracks">${tracks}</div></div><div class="colB"><section class="card"><div class="card-h"><h2>복습 · 최근 많이 틀린 문장</h2></div><div>${reviewHtml}</div></section><section class="card"><div class="card-h"><h2>최근 7일</h2><a class="more" href="${statsHash()}">기록 보기${I.next}</a></div><div class="chart" style="height:96px; grid-template-columns: repeat(7, 1fr)" role="img" aria-label="최근 7일 연습 문장 수">${chart}</div></section></div></div>`;
+  const body = `<header class="top s-top">${mark()}<h1>땡이네 발음 연습</h1><button type="button" data-action="preview-help" aria-label="연습하는 방법">${I.info}</button><button type="button" data-action="preview-theme" aria-label="화면 밝기 전환"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14a8.5 8.5 0 0 1-10-10A8.5 8.5 0 1 0 20 14Z"/></svg></button></header><dialog id="preview-help" aria-labelledby="preview-title"><h2 id="preview-title">연습하는 방법</h2><p>문장을 듣고 속도와 모범 음성을 골라 보세요. ‘따라 말하기’에서 녹음한 뒤 내 목소리와 비교할 수 있어요. 기기 음성에 따라 인터넷이 필요할 수 있어요.</p><form method="dialog"><button class="btn primary">닫기</button></form></dialog><div class="home">${rail}<div class="colA">${lessonPreview()}<section class="hero" aria-label="오늘 연습"><div class="l"><span class="lab">오늘 연습 · ${esc(stats.todayLabel)}</span><div class="big"><b>${stats.todayCount}</b><span>문장</span></div><div class="kpis"><span class="stat">${I.flame}연속 ${stats.streak}일</span><span class="stat">${I.chart}최근 7일 ${stats.weekTotal}문장</span></div></div><div class="week">${week}</div></section>${practiceCard(stats)}<div class="tracks">${tracks}</div></div><div class="colB"><section class="card"><div class="card-h"><h2>복습 · 최근 많이 틀린 문장</h2></div><div>${reviewHtml}</div></section><section class="card"><div class="card-h"><h2>최근 7일</h2><a class="more" href="${statsHash()}">기록 보기${I.next}</a></div><div class="chart" style="height:96px; grid-template-columns: repeat(7, 1fr)" role="img" aria-label="최근 7일 연습 문장 수">${chart}</div></section></div></div>`;
   return shell("home", false, body);
 }
 
@@ -458,7 +525,7 @@ function viewPractice(model) {
   const preparing = ui.phase === "preparing";
   const busy = preparing || listening || ui.phase === "processing";
   const clip = clips.get(sentence.id);
-  const slow = speedChoice(progress.speed) < 0.9;
+
   const record = progress.sentences?.[sentence.id];
   const attempts = Array.isArray(record?.attempts) ? record.attempts : [];
   const best = typeof record?.bestScore === "number" ? record.bestScore : null;
@@ -492,7 +559,7 @@ function viewPractice(model) {
   const mine = mineCard(sentence, clip);
   const recent = recentCard(attempts, best);
   const head = `<div class="prac-head"><div class="top"><a class="icon-btn" href="${trackHash(track.id)}" aria-label="레슨 목록">${I.back}</a><h1>${esc(lesson.title)}</h1><span class="sp pos">${index + 1}/${lesson.sentences.length}</span>${prev ? `<a class="icon-btn" href="${practiceHash(track.id, prev.lessonId, prev.index)}" aria-label="이전 문장">${I.back}</a>` : `<button class="icon-btn" type="button" disabled aria-label="이전 문장">${I.back}</button>`}${next ? `<a class="icon-btn" href="${practiceHash(track.id, next.lessonId, next.index)}" aria-label="다음 문장">${I.next}</a>` : `<button class="icon-btn" type="button" disabled aria-label="다음 문장">${I.next}</button>`}</div><div class="steps" aria-hidden="true">${steps}</div>${roundPanel(model, busy, clip)}</div>`;
-  const sent = `<section class="card sent" aria-label="연습 문장"><div class="who"><span class="tile sm ${track.id === "ja" ? "jp" : "en"}">${track.id === "ja" ? "あ" : "A"}</span>${esc(track.title)} · 문장 ${index + 1}</div>${target}<p class="mean">${esc(sentence.meaning)}</p>${tip}${limit}<div class="ft">듣기 속도<div class="seg" role="group" aria-label="듣기 속도"><button type="button" data-action="speed" data-speed="0.7" aria-pressed="${slow}">느리게</button><button type="button" data-action="speed" data-speed="1" aria-pressed="${!slow}">보통</button></div></div></section>`;
+  const sent = `<section class="card sent" aria-label="연습 문장"><div class="who"><span class="tile sm ${track.id === "ja" ? "jp" : "en"}">${track.id === "ja" ? "あ" : "A"}</span>${esc(track.title)} · 문장 ${index + 1}</div>${target}<p class="mean">${esc(sentence.meaning)}</p>${tip}${limit}<div class="ft">${speedPicker()}${voiceMenu(track.lang)}</div></section>`;
   const actions = `<div class="actions">${error}${live}<div class="act-row"><button class="act" type="button" data-action="${ui.phase === "speaking" ? "stop-speak" : "listen"}" aria-pressed="${ui.phase === "speaking"}" ${busy ? "disabled" : ""}><span class="ic">${ui.phase === "speaking" ? I.stop : I.speaker}</span>${ui.phase === "speaking" ? "재생 중지" : "듣기"}<span class="speed">${esc(speedName(progress.speed))}</span></button><button class="act speak${listening ? " rec" : ""}" type="button" data-action="${speakAction}" aria-pressed="${listening}" ${ui.phase === "processing" ? "disabled" : ""}><span class="ic">${listening || preparing ? I.stop : I.mic}</span>${speakLabel}</button><button class="act" type="button" data-action="${recordAside ? "record" : "play-mine"}" ${(clip || recordAside) && !busy ? "" : "disabled"}><span class="ic">${recordAside ? I.mic : I.play}</span>${recordAside ? "녹음" : "내 녹음"}<span class="speed">${esc(mineLabel)}</span></button></div>${iosNote}</div>`;
   const audio = clip ? `<audio id="clip" class="clip" src="${esc(clip.url)}"></audio>` : "";
   const rail = `<aside class="rail prac-rail">${sentenceListCard(track, lesson, index)}</aside>`;
@@ -632,7 +699,7 @@ function onListen(model, mode = "model") {
   }
   const turn = ++speechTurn;
   ui.altAfter = mode === "alt";
-  const voice = pickVoice(window.speechSynthesis?.getVoices?.() || [], model.track.lang);
+  const voice = selectedVoice(model.track.lang);
   ui.phase = "speaking";
   ui.error = "";
   paint();
@@ -641,7 +708,7 @@ function onListen(model, mode = "model") {
     Utterance: window.SpeechSynthesisUtterance,
     text: surfaceText(model.sentence),
     lang: model.track.lang,
-    rate: speedChoice(progress.speed) >= 0.9 ? 1 : 0.7,
+    rate: speedChoice(progress.speed),
     voice,
     onend: () => {
       if (turn !== speechTurn) return;
@@ -820,6 +887,7 @@ function onClick(event) {
   const button = event.target.closest("[data-action]");
   if (!button || button.disabled) return;
   const action = button.dataset.action;
+  if (action.startsWith("preview-")) return handlePreview(action, button);
   if (action === "mix-start") {
     round = { until: Date.now() + 300000, rows: practiceQueue(progress) };
     return jumpRound(0);
@@ -844,7 +912,8 @@ function onClick(event) {
     return;
   }
   if (action === "speed") {
-    progress = { ...progress, speed: Number(button.dataset.speed) };
+    stopSpeaking();
+    progress = { ...progress, speed: speedChoice(button.dataset.speed) };
     persist();
     paint();
     return;
@@ -877,6 +946,12 @@ function boot() {
   root.classList.add("sy");
   root.addEventListener("click", onClick);
   root.addEventListener("change", (event) => {
+    const lang = event.target.dataset?.voice;
+    if (lang && TRACKS.some(t=>t.lang===lang)) {
+      stopSpeaking();
+      progress = {...progress, voices: {...progress.voices,[lang]:event.target.value}};
+      persist(); paint(); return;
+    }
     if (event.target.id !== "scores-file") return;
     const file = event.target.files[0];
     event.target.value = "";
@@ -894,6 +969,7 @@ function boot() {
   });
   window.addEventListener("hashchange", () => {
     stopSpeaking();
+    preview = null;
     abandonSession();
     ui.phase = "idle";
     ui.error = "";
@@ -903,7 +979,10 @@ function boot() {
     document.querySelector(".main")?.focus?.({ preventScroll: true });
     document.querySelector(".main")?.scrollTo?.(0, 0);
   });
-  window.speechSynthesis?.addEventListener?.("voiceschanged", () => {});
+  window.speechSynthesis?.addEventListener?.("voiceschanged", () => {
+    const menu = document.querySelector("select[data-voice]");
+    if (menu && menu !== document.activeElement) menu.parentElement.outerHTML = voiceMenu(menu.dataset.voice);
+  });
   paint();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
 }
