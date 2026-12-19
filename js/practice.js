@@ -26,8 +26,17 @@ function validScore(score) {
   return Number.isFinite(score) && score >= 0 && score <= 100;
 }
 
+// v9 shows the original 80 prompts. Preserve the v8 scores without adding
+// those 24 prompts to lessons or the practice queue.
+const scoreIds = new Set(TRACKS.flatMap(listSentenceIds));
+for (const track of ["ja", "en"]) {
+  for (const lesson of [6, 7, 8]) {
+    for (const n of [1, 2, 3, 4]) scoreIds.add(track + "-" + lesson + "-0" + n);
+  }
+}
+
 function normalized(row) {
-  if (!findSentence(row?.id) || !validScore(row.bestScore) ||
+  if (!scoreIds.has(row?.id) || !validScore(row.bestScore) ||
       !Array.isArray(row.attempts) || row.attempts.length > ATTEMPT_LIMIT) throw Error("row");
   const attempts = row.attempts.map(({ at, score, source }) => {
     if (!validScore(score) || score > row.bestScore || !["manual", "recognition"].includes(source) ||
@@ -40,7 +49,7 @@ function normalized(row) {
 
 export function exportScores(progress) {
   const rows = Object.entries(progress.sentences)
-    .filter(([id]) => findSentence(id))
+    .filter(([id]) => scoreIds.has(id))
     .map(([id, record]) => normalized({ id, bestScore: record.bestScore, attempts: record.attempts || [] }));
   return JSON.stringify({ format: "pronounce.scores.v1", rows }, null, 2);
 }
@@ -49,7 +58,7 @@ export function mergeScores(progress, json) {
   if (json.length > 512 * 1024) throw Error("size");
   const data = JSON.parse(json);
   if (data?.format !== "pronounce.scores.v1" || !Array.isArray(data.rows) ||
-      !data.rows.length || data.rows.length > TRACKS.flatMap(listSentenceIds).length) throw Error("format");
+      !data.rows.length || data.rows.length > scoreIds.size) throw Error("format");
   const sentences = { ...progress.sentences };
   const seen = new Set();
   for (const raw of data.rows) {

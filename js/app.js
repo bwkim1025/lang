@@ -136,6 +136,7 @@ function currentPlace() {
       const index = Math.min(Math.max(Number(current.index) || 0, 0), lesson.sentences.length - 1);
       return { track, lesson, index };
     }
+    if (track) return { track, lesson: track.lessons[0], index: resumeIndex(track.lessons[0], progress) };
   }
   const track = TRACKS[0];
   return { track, lesson: track.lessons[0], index: 0 };
@@ -157,6 +158,10 @@ function screenModel() {
   if (route.name === "practice") {
     const track = getTrack(route.trackId);
     const lesson = getLesson(track, route.lessonId);
+    // A v8 bookmark should open the matching language without rewriting the saved cursor.
+    if (track && !lesson && [6, 7, 8].some(n => route.lessonId === track.id + "-" + n)) {
+      return { kind: "lessons", track, lesson: track.lessons[0] };
+    }
     if (!track || !lesson) return { kind: "missing" };
     const index = Math.min(Math.max(route.index, 0), lesson.sentences.length - 1);
     return { kind: "practice", track, lesson, index, sentence: lesson.sentences[index] };

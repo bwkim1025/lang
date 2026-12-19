@@ -1,4 +1,4 @@
-const CACHE = "pronounce-shell-v7";
+const CACHE = "pronounce-shell-v9";
 
 const ASSETS = [
   "./",
@@ -32,8 +32,14 @@ const ASSETS = [
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)));
-  self.skipWaiting();
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    // Fetch the lesson data and renderer together even if an older HTTP response is fresh.
+    await cache.addAll(ASSETS.map(path =>
+      new Request(new URL(path, self.registration.scope), { cache: "reload" })
+    ));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", (event) => {
