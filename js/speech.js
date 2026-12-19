@@ -74,14 +74,19 @@ export function speak({ synth, Utterance, text, lang, rate, voice, onend, onerro
   if (synth.speaking || synth.pending) {
     try { synth.cancel(); } catch { /* already idle */ }
   }
-  const utterance = new Ctor(text);
-  utterance.lang = lang;
-  utterance.rate = clampSpeed(rate);
-  if (voice) utterance.voice = voice;
-  if (onend) utterance.onend = onend;
-  if (onerror) utterance.onerror = onerror;
-  try { synth.resume?.(); } catch { /* resume is optional */ }
-  synth.speak(utterance);
+  let utterance;
+  try {
+    utterance = new Ctor(text);
+    utterance.lang = lang;
+    utterance.rate = clampSpeed(rate);
+    if (voice) utterance.voice = voice;
+    if (onend) utterance.onend = onend;
+    if (onerror) utterance.onerror = onerror;
+    try { synth.resume?.(); } catch { /* resume is optional */ }
+    synth.speak(utterance);
+  } catch {
+    return { ok: false, reason: "failed" };
+  }
   return {
     ok: true,
     utterance,

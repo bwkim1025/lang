@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { STORAGE_KEY, emptyProgress, recordAttempt } from "../js/storage.js";
 import { exportScores } from "../js/practice.js";
 
-test("guided practice, manual rating, transfer confirmation and summary", async () => {
+function setup() {
   const listeners = {};
   const addEventListener = (k, fn) => { listeners[k] = fn; };
   const root = {
@@ -24,6 +24,11 @@ test("guided practice, manual rating, transfer confirmation and summary", async 
     listeners.click({ target: { closest: () => ({ dataset: { action:name, ...more } }) } });
     if (hash !== location.hash) listeners.hashchange();
   };
+  return { root, action, listeners, getStored: () => stored, getSummary: () => summary };
+}
+
+test("guided practice, manual rating, transfer confirmation and summary", async () => {
+  const { root, action, listeners, getStored, getSummary } = setup();
   await import("../js/app.js");
   assert.match(root.innerHTML, /새 문장 4개/);
   action("mix-start");
@@ -31,7 +36,7 @@ test("guided practice, manual rating, transfer confirmation and summary", async 
   assert.match(location.hash, /practice\/ja/);
   action("rate", { score: "100" });
   assert.match(location.hash, /practice\/ja/);
-  assert.equal(JSON.parse(stored).sentences["ja-1-01"].bestScore, 100);
+  assert.equal(JSON.parse(getStored()).sentences["ja-1-01"].bestScore, 100);
   action("mix-next");
   assert.match(location.hash, /practice\/en/);
   action("mix-next");
@@ -46,16 +51,57 @@ test("guided practice, manual rating, transfer confirmation and summary", async 
     listeners.change({ target: { id:"scores-file", files:[file] } });
     await new Promise((resolve) => setImmediate(resolve));
   };
-  const before = stored;
+  const before = getStored();
   await restore();
-  assert.equal(stored, before);
+  assert.equal(getStored(), before);
   window.confirm = () => true;
   await restore();
-  assert.equal(JSON.parse(stored).sentences["en-1-02"].bestScore, 75);
-  assert.equal(JSON.parse(stored).sentences["ja-1-01"].bestScore, 100);
+  assert.equal(JSON.parse(getStored()).sentences["en-1-02"].bestScore, 75);
+  assert.equal(JSON.parse(getStored()).sentences["ja-1-01"].bestScore, 100);
   action("week-copy");
-  assert.match(summary, /1일 연습 .*2개/);
-  const after = stored;
+  assert.match(getSummary(), /1일 연습 .*2개/);
+  const after = getStored();
   await restore();
-  assert.deepEqual(JSON.parse(stored).sentences, JSON.parse(after).sentences);
+  assert.deepEqual(JSON.parse(getStored()).sentences, JSON.parse(after).sentences);
+});
+
+test("microphone denial leaves conversation playback and manual progress available", async () => {
+  const { root, action, listeners, getStored } = setup();
+  let spoken;
+  window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+  window.speechSynthesis = { speak(utterance) { spoken = utterance; } };
+  window.MediaRecorder = class {};
+  navigator.mediaDevices = { async getUserMedia() { throw new DOMException("denied", "NotAllowedError"); } };
+  location.hash = "#/practice/ja/ja-7/2";
+  await import("../js/app.js?conversation");
+  assert.match(root.innerHTML, /3\/4/);
+  action("record");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.match(root.innerHTML, /마이크 없이 ‘듣기’/);
+  assert.deepEqual(JSON.parse(getStored()).sentences, {});
+  action("listen");
+  assert.equal(spoken.lang, "ja-JP");
+  assert.equal(spoken.text, "チェックインまで荷物を預かっていただけますか。");
+  spoken.onend();
+  action("rate", { score: "75" });
+  assert.equal(JSON.parse(getStored()).sentences["ja-7-03"].bestScore, 75);
+  location.hash = "#/";
+  listeners.hashchange();
+  assert.match(root.innerHTML, /여행 중 부탁과 질문 · 3\/4/);
+  assert.match(root.innerHTML, /1\/52 문장/);
+  assert.match(root.innerHTML, /1\/4 · 평균 75/);
+  location.hash = "#/practice/en/en-8/3";
+  listeners.hashchange();
+  assert.match(root.innerHTML, /4\/4/);
+  action("listen");
+  assert.equal(spoken.lang, "en-US");
+  assert.equal(spoken.text, "That makes total sense—let's go with that plan.");
+  spoken.onend();
+  window.speechSynthesis.speak = () => { throw Error("device voice unavailable"); };
+  action("listen");
+  assert.match(root.innerHTML, /목소리 재생에 실패했습니다/);
+  assert.match(root.innerHTML, /data-action="listen"/);
+  delete window.speechSynthesis;
+  action("listen");
+  assert.match(root.innerHTML, /듣기를 지원하지 않습니다/);
 });
