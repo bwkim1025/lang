@@ -79,7 +79,7 @@ function supportState() {
     recognition: Boolean(getRecognitionCtor(window)),
     recording: typeof window.MediaRecorder === "function" && Boolean(navigator.mediaDevices?.getUserMedia),
     secure: window.isSecureContext !== false,
-    synthesis: typeof window.speechSynthesis !== "undefined" && typeof window.SpeechSynthesisUtterance === "function",
+    synthesis: typeof window.speechSynthesis?.speak === "function" && typeof window.SpeechSynthesisUtterance === "function",
   };
 }
 
@@ -236,7 +236,7 @@ function lessonListCard(track) {
     const resume = resumeIndex(lesson, progress);
     const width = summary.total ? Math.round((summary.practiced / summary.total) * 100) : 0;
     const average = summary.average == null ? "기록 없음" : `평균 ${summary.average}`;
-    return `<a class="row" href="${practiceHash(track.id, lesson.id, resume)}"><span class="tile sm ${track.id === "ja" ? "jp" : "en"}">${trackMark(track)}</span><span class="tx"><span class="t1">${esc(lesson.title)}</span><span class="t2">${summary.practiced}/8 · ${esc(average)}</span></span><span class="bar" style="width:72px;height:6px;flex-shrink:0"><i style="width:${width}%"></i></span>${I.next}</a>`;
+    return `<a class="row" href="${practiceHash(track.id, lesson.id, resume)}"><span class="tile sm ${track.id === "ja" ? "jp" : "en"}">${trackMark(track)}</span><span class="tx"><span class="t1">${esc(lesson.title)}</span><span class="t2">${summary.practiced}/${summary.total} · ${esc(average)}</span></span><span class="bar" style="width:72px;height:6px;flex-shrink:0"><i style="width:${width}%"></i></span>${I.next}</a>`;
   }).join("");
   return `<section class="card"><div class="card-h"><h2>${esc(track.title)} 레슨</h2><a class="more" href="${lessonsHash(track.id)}">모두${I.next}</a></div><div>${rows}</div></section>`;
 }
@@ -259,7 +259,7 @@ function nextCards() {
       ? currentPlace()
       : { lesson: track.lessons[0], index: resumeIndex(track.lessons[0], progress) };
     const sentence = place.lesson.sentences[place.index];
-    return `<a class="row" href="${practiceHash(track.id, place.lesson.id, place.index)}"><span class="tile sm ${track.id === "ja" ? "jp" : "en"}">${trackMark(track)}</span><span class="tx"><span class="t1 ${track.id === "ja" ? "jp" : "en"}">${esc(surfaceText(sentence))}</span><span class="t2">${esc(track.title)} · ${esc(place.lesson.title)} · ${place.index + 1}/8</span></span>${I.next}</a>`;
+    return `<a class="row" href="${practiceHash(track.id, place.lesson.id, place.index)}"><span class="tile sm ${track.id === "ja" ? "jp" : "en"}">${trackMark(track)}</span><span class="tx"><span class="t1 ${track.id === "ja" ? "jp" : "en"}">${esc(surfaceText(sentence))}</span><span class="t2">${esc(track.title)} · ${esc(place.lesson.title)} · ${place.index + 1}/${place.lesson.sentences.length}</span></span>${I.next}</a>`;
   }).join("");
   return `<section class="card"><div class="card-h"><h2>다음 문장</h2></div><div>${rows}</div></section>`;
 }
@@ -390,7 +390,7 @@ function viewHome() {
     const width = summary.total ? Math.round((summary.practiced / summary.total) * 100) : 0;
     const place = progress.current?.trackId === track.id ? currentPlace() : { lesson: track.lessons[0], index: resumeIndex(track.lessons[0], progress) };
     const average = summary.average == null ? "평균 —" : `평균 ${summary.average}`;
-    return `<section class="card track"><div class="hd"><span class="tile ${track.id === "ja" ? "jp" : "en"}">${track.id === "ja" ? "あ" : "A"}</span><div class="tx"><h3>${esc(track.title)}</h3><p class="cur">${esc(place.lesson.title)} · ${place.index + 1}/8</p></div><span class="tag plain">${esc(average)}</span></div><div class="bar" role="progressbar" aria-valuenow="${width}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(track.title)} 진행률"><i style="width:${width}%"></i></div><div class="meta num"><span>${summary.practiced}/${summary.total} 문장</span><span>${width}%</span></div><a class="btn primary" href="${practiceHrefFor(track)}">${I.play}이어서 하기</a></section>`;
+    return `<section class="card track"><div class="hd"><span class="tile ${track.id === "ja" ? "jp" : "en"}">${track.id === "ja" ? "あ" : "A"}</span><div class="tx"><h3>${esc(track.title)}</h3><p class="cur">${esc(place.lesson.title)} · ${place.index + 1}/${place.lesson.sentences.length}</p></div><span class="tag plain">${esc(average)}</span></div><div class="bar" role="progressbar" aria-valuenow="${width}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(track.title)} 진행률"><i style="width:${width}%"></i></div><div class="meta num"><span>${summary.practiced}/${summary.total} 문장</span><span>${width}%</span></div><a class="btn primary" href="${practiceHrefFor(track)}">${I.play}이어서 하기</a></section>`;
   }).join("");
   const reviews = reviewSentences(progress);
   const reviewHtml = reviews.length
@@ -411,7 +411,7 @@ function viewLessons(model) {
     const state = done ? "완료" : started ? "진행 중" : "시작 전";
     const noClass = done ? "done" : item.id === lesson.id ? "now" : "";
     const selected = item.id === lesson.id ? " on" : "";
-    return `<button class="lesson${selected}" type="button" data-action="open-lesson" data-track="${esc(track.id)}" data-lesson="${esc(item.id)}"><span class="no ${noClass}">${done ? I.check : item.level}</span><span class="tx"><h3>${esc(item.title)}</h3><span class="meta"><span class="bar"><i style="width:${summary.total ? Math.round((summary.practiced / summary.total) * 100) : 0}%"></i></span><span>${summary.practiced}/8</span><span>${summary.average == null ? "—" : `최고 ${summary.average}`}</span><span>${state}</span></span></span></button>`;
+    return `<button class="lesson${selected}" type="button" data-action="open-lesson" data-track="${esc(track.id)}" data-lesson="${esc(item.id)}"><span class="no ${noClass}">${done ? I.check : item.level}</span><span class="tx"><h3>${esc(item.title)}</h3><span class="meta"><span class="bar"><i style="width:${summary.total ? Math.round((summary.practiced / summary.total) * 100) : 0}%"></i></span><span>${summary.practiced}/${summary.total}</span><span>${summary.average == null ? "—" : `최고 ${summary.average}`}</span><span>${state}</span></span></span></button>`;
   }).join("");
   const rows = lesson.sentences.map((sentence, index) => {
     const record = progress.sentences?.[sentence.id];
@@ -491,7 +491,7 @@ function viewPractice(model) {
   const self = unsupported || ui.offerManual || manual ? selfCard(manual ? evaluation.score : null) : "";
   const mine = mineCard(sentence, clip);
   const recent = recentCard(attempts, best);
-  const head = `<div class="prac-head"><div class="top"><a class="icon-btn" href="${trackHash(track.id)}" aria-label="레슨 목록">${I.back}</a><h1>${esc(lesson.title)}</h1><span class="sp pos">${index + 1}/8</span>${prev ? `<a class="icon-btn" href="${practiceHash(track.id, prev.lessonId, prev.index)}" aria-label="이전 문장">${I.back}</a>` : `<button class="icon-btn" type="button" disabled aria-label="이전 문장">${I.back}</button>`}${next ? `<a class="icon-btn" href="${practiceHash(track.id, next.lessonId, next.index)}" aria-label="다음 문장">${I.next}</a>` : `<button class="icon-btn" type="button" disabled aria-label="다음 문장">${I.next}</button>`}</div><div class="steps" aria-hidden="true">${steps}</div>${roundPanel(model, busy, clip)}</div>`;
+  const head = `<div class="prac-head"><div class="top"><a class="icon-btn" href="${trackHash(track.id)}" aria-label="레슨 목록">${I.back}</a><h1>${esc(lesson.title)}</h1><span class="sp pos">${index + 1}/${lesson.sentences.length}</span>${prev ? `<a class="icon-btn" href="${practiceHash(track.id, prev.lessonId, prev.index)}" aria-label="이전 문장">${I.back}</a>` : `<button class="icon-btn" type="button" disabled aria-label="이전 문장">${I.back}</button>`}${next ? `<a class="icon-btn" href="${practiceHash(track.id, next.lessonId, next.index)}" aria-label="다음 문장">${I.next}</a>` : `<button class="icon-btn" type="button" disabled aria-label="다음 문장">${I.next}</button>`}</div><div class="steps" aria-hidden="true">${steps}</div>${roundPanel(model, busy, clip)}</div>`;
   const sent = `<section class="card sent" aria-label="연습 문장"><div class="who"><span class="tile sm ${track.id === "ja" ? "jp" : "en"}">${track.id === "ja" ? "あ" : "A"}</span>${esc(track.title)} · 문장 ${index + 1}</div>${target}<p class="mean">${esc(sentence.meaning)}</p>${tip}${limit}<div class="ft">듣기 속도<div class="seg" role="group" aria-label="듣기 속도"><button type="button" data-action="speed" data-speed="0.7" aria-pressed="${slow}">느리게</button><button type="button" data-action="speed" data-speed="1" aria-pressed="${!slow}">보통</button></div></div></section>`;
   const actions = `<div class="actions">${error}${live}<div class="act-row"><button class="act" type="button" data-action="${ui.phase === "speaking" ? "stop-speak" : "listen"}" aria-pressed="${ui.phase === "speaking"}" ${busy ? "disabled" : ""}><span class="ic">${ui.phase === "speaking" ? I.stop : I.speaker}</span>${ui.phase === "speaking" ? "재생 중지" : "듣기"}<span class="speed">${esc(speedName(progress.speed))}</span></button><button class="act speak${listening ? " rec" : ""}" type="button" data-action="${speakAction}" aria-pressed="${listening}" ${ui.phase === "processing" ? "disabled" : ""}><span class="ic">${listening || preparing ? I.stop : I.mic}</span>${speakLabel}</button><button class="act" type="button" data-action="${recordAside ? "record" : "play-mine"}" ${(clip || recordAside) && !busy ? "" : "disabled"}><span class="ic">${recordAside ? I.mic : I.play}</span>${recordAside ? "녹음" : "내 녹음"}<span class="speed">${esc(mineLabel)}</span></button></div>${iosNote}</div>`;
   const audio = clip ? `<audio id="clip" class="clip" src="${esc(clip.url)}"></audio>` : "";
@@ -661,7 +661,10 @@ function onListen(model, mode = "model") {
   });
   if (!handle.ok) {
     ui.phase = "idle";
-    ui.error = "이 브라우저에서는 목소리 듣기를 지원하지 않습니다.";
+    ui.altAfter = false;
+    ui.error = handle.reason === "unsupported"
+      ? "이 브라우저에서는 목소리 듣기를 지원하지 않습니다."
+      : "목소리 재생에 실패했습니다.";
     paint();
     return;
   }
@@ -773,6 +776,9 @@ function applyTakeResult(model, result, recognition) {
         : "말을 알아듣지 못했어요. 스스로 점수를 남겨 주세요.";
     if (result?.clip?.blob && !recognition) ui.error = "";
     if (!result?.clip?.blob && result?.micError) ui.error = micErrorMessage(result.micError);
+    if (!result?.clip?.blob && (permission || result?.micError) && supportState().synthesis) {
+      ui.error += " 마이크 없이 ‘듣기’로 연습할 수 있어요.";
+    }
   }
   paint();
 }

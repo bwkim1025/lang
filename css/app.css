@@ -179,7 +179,7 @@ audio.clip { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-ev
 .prac-head .top { min-height: 48px; gap: 4px; }
 .prac-head h1 { font-size: 17px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .prac-head .pos { font-size: 14px; font-weight: 800; color: var(--mute); padding: 0 4px; font-variant-numeric: tabular-nums; }
-.steps { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+.steps { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
 .steps i { height: 5px; border-radius: 999px; background: var(--line); }
 .steps i.done { background: var(--c); }
 .steps i.now { background: var(--c-d); }
