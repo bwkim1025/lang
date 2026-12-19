@@ -13,7 +13,8 @@ import {
   speak,
 } from "./speech.js";
 import { buildStats, listAttempts, mistakeSounds, resumeIndex, reviewSentences } from "./stats.js";
-import { loadProgress, recordAttempt, saveProgress, summarize } from "./storage.js";
+import { practiceQueue, weekSummary, exportScores, mergeScores } from "./practice.js";
+import { STORAGE_KEY, loadProgress, recordAttempt, saveProgress, summarize } from "./storage.js";
 import { createTake, isIosDevice } from "./take.js";
 
 const RATINGS = [
@@ -276,6 +277,110 @@ function recentRecordsCard(limit = 6) {
   return `<section class="card"><div class="card-h"><h2>최근 기록</h2><a class="more" href="${statsHash()}">기록${I.next}</a></div><div>${body}</div></section>`;
 }
 
+let round = null;
+let roundTimer = 0;
+let transferMessage = "";
+
+function roundIndex(model) {
+  if (!round || !model?.sentence) return -1;
+  return round.rows.findIndex((row) => row.sentence.id === model.sentence.id);
+}
+
+function jumpRound(index) {
+  const row = round.rows[index];
+  if (!row) {
+    round = null;
+    location.hash = statsHash();
+    return;
+  }
+  location.hash = practiceHash(row.track.id, row.lesson.id, row.index);
+}
+
+function roundTime() {
+  if (!round) return "";
+  const left = Math.ceil((round.until - Date.now()) / 1000);
+  return left > 0 ? `남은 시간 ${clock(left * 1000)}` : "5분이 지났어요. 녹음은 직접 마쳐 주세요.";
+}
+
+function roundPanel(model, busy, clip) {
+  const i = roundIndex(model);
+  if (i < 0) return "";
+  const row = round.rows[i];
+  return `<div class="mix"><b>${i+1}/${round.rows.length} · ${row.review ? "복습" : "새 문장"}</b>
+    <span id="round-time">${roundTime()}</span>
+    <p>기기 음성 듣기 → 녹음 → 비교 → 다시 녹음</p>
+    <button type="button" class="btn line" data-action="mix-record" ${busy ? "disabled" : ""}>${clip ? "다시 녹음" : "녹음"}</button>
+    <button type="button" class="btn line" data-action="mix-compare" ${busy || !clip ? "disabled" : ""}>비교 듣기</button>
+    <button type="button" class="btn primary" data-action="mix-next" ${busy ? "disabled" : ""}>${i + 1 < round.rows.length ? "다음으로" : "마치기"}</button>
+    <button type="button" class="btn ghost" data-action="mix-end" ${busy ? "disabled" : ""}>종료</button></div>`;
+}
+
+function practiceCard(stats) {
+  const rows = practiceQueue(progress);
+  const reviews = rows.filter((row) => row.review).length;
+  return `<section class="card"><div class="card-h"><h2>영어와 일본어 · 주 3회</h2></div>
+    <p class="empty">${weekSummary(stats)}</p>
+    <button type="button" class="btn primary" data-action="mix-start">5분 연습 시작 · 복습 ${reviews}개, 새 문장 ${rows.length-reviews}개</button></section>`;
+}
+
+function transferCard(stats) {
+  return `<section class="card"><div class="card-h"><h2>진도 옮기기</h2></div>
+    <p class="empty">점수와 연습 시각을 JSON으로 옮겨요. 녹음과 음성 인식 문구는 파일에 담지 않아요.</p>
+    <button type="button" class="btn primary" data-action="scores-export">진도 파일 저장</button>
+    <button type="button" class="btn line" data-action="scores-import">다른 기기의 진도 합치기</button>
+    <input hidden type="file" id="scores-file" accept=".json,application/json">
+    <p role="status" class="empty">${esc(transferMessage)}</p>
+    <h3>주간 진도 요약</h3><p class="empty">${weekSummary(stats)}</p>
+    <button type="button" class="btn ghost" data-action="week-copy">요약만 복사</button></section>`;
+}
+
+function exportFile() {
+  try {
+    const json = exportScores(progress);
+    if (!JSON.parse(json).rows.length) {
+      transferMessage = "아직 옮길 점수가 없어요.";
+    } else {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+      link.download = "pronounce-scores.json";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+      transferMessage = "저장한 파일을 새 기기의 기록 화면에서 열어 주세요.";
+    }
+  } catch { transferMessage = "파일을 만들 수 없어요. 이 기기의 기록은 유지됩니다."; }
+  paint();
+}
+
+async function importFile(file) {
+  if (!file) return;
+  try {
+    if (file.size > 512 * 1024) throw Error("size");
+    const json = await file.text();
+    if (screenModel().kind !== "stats") return;
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw !== null) {
+      const current = JSON.parse(raw);
+      if (current?.version !== 1 || !current.sentences || current.updatedAt !== progress.updatedAt) throw Error("changed");
+    }
+    const { next, count } = mergeScores(progress, json);
+    if (!window.confirm(`${count}문장의 점수를 합칠까요? 문장별 최고 점수와 최근 5회만 남아요. 기존 기록은 먼저 파일로 보관해 주세요.`)) return;
+    if (localStorage.getItem(STORAGE_KEY) !== raw) throw Error("changed");
+    progress = saveProgress(localStorage, next);
+    transferMessage = `${count}문장의 진도를 합쳤어요.`;
+  } catch { transferMessage = "진도를 합치지 못했어요. 파일과 저장 공간을 확인하고 최근 기록이 바뀌었다면 새로고침해 주세요."; }
+  paint();
+}
+
+async function copyWeek() {
+  try {
+    await navigator.clipboard.writeText(weekSummary(buildStats(progress)));
+    transferMessage = "주간 요약을 복사했어요.";
+  } catch { transferMessage = "주간 요약 문구를 직접 선택해 복사해 주세요."; }
+  paint();
+}
+
 function viewHome() {
   const stats = buildStats(progress);
   const maxWeek = Math.max(1, ...stats.week.map((day) => day.count));
@@ -293,7 +398,7 @@ function viewHome() {
     : `<p class="empty">아직 복습할 문장이 없어요. 말하기를 하면 점수가 낮은 문장이 여기 모여요.</p>`;
   const chart = stats.week.map((day) => `<div class="col${day.today ? " today" : ""}"><i style="height:${Math.max(3, Math.round((day.count / maxWeek) * 100))}%"></i><span>${day.day}</span></div>`).join("");
   const rail = `<aside class="rail home-rail">${TRACKS.map((track) => lessonListCard(track)).join("")}</aside>`;
-  const body = `<header class="top">${mark()}<h1>땡이네 발음 연습</h1></header><div class="home">${rail}<div class="colA"><section class="hero" aria-label="오늘 연습"><div class="l"><span class="lab">오늘 연습 · ${esc(stats.todayLabel)}</span><div class="big"><b>${stats.todayCount}</b><span>문장</span></div><div class="kpis"><span class="stat">${I.flame}연속 ${stats.streak}일</span><span class="stat">${I.chart}최근 7일 ${stats.weekTotal}문장</span></div></div><div class="week">${week}</div></section><div class="tracks">${tracks}</div></div><div class="colB"><section class="card"><div class="card-h"><h2>복습 · 최근 많이 틀린 문장</h2></div><div>${reviewHtml}</div></section><section class="card"><div class="card-h"><h2>최근 7일</h2><a class="more" href="${statsHash()}">기록 보기${I.next}</a></div><div class="chart" style="height:96px; grid-template-columns: repeat(7, 1fr)" role="img" aria-label="최근 7일 연습 문장 수">${chart}</div></section></div></div>`;
+  const body = `<header class="top">${mark()}<h1>땡이네 발음 연습</h1></header><div class="home">${rail}<div class="colA"><section class="hero" aria-label="오늘 연습"><div class="l"><span class="lab">오늘 연습 · ${esc(stats.todayLabel)}</span><div class="big"><b>${stats.todayCount}</b><span>문장</span></div><div class="kpis"><span class="stat">${I.flame}연속 ${stats.streak}일</span><span class="stat">${I.chart}최근 7일 ${stats.weekTotal}문장</span></div></div><div class="week">${week}</div></section>${practiceCard(stats)}<div class="tracks">${tracks}</div></div><div class="colB"><section class="card"><div class="card-h"><h2>복습 · 최근 많이 틀린 문장</h2></div><div>${reviewHtml}</div></section><section class="card"><div class="card-h"><h2>최근 7일</h2><a class="more" href="${statsHash()}">기록 보기${I.next}</a></div><div class="chart" style="height:96px; grid-template-columns: repeat(7, 1fr)" role="img" aria-label="최근 7일 연습 문장 수">${chart}</div></section></div></div>`;
   return shell("home", false, body);
 }
 
@@ -336,7 +441,7 @@ function viewStats() {
     ? sounds.map((sound, index) => `<div class="row"><span class="rk">${index + 1}</span><span class="tx"><span class="t1">${esc(sound.label)}</span><span class="t2">${esc(sound.examples.join(", "))}</span></span><span class="bar"><i style="width:${Math.round((sound.count / sounds[0].count) * 100)}%"></i></span><span class="cnt">${sound.count}</span></div>`).join("")
     : `<p class="empty">아직 모을 발음이 없어요. 말하기를 하면 자주 틀린 소리가 여기 모여요.</p>`;
   const rail = `<aside class="rail stats-rail">${nextCards()}${recentRecordsCard(8)}</aside>`;
-  const body = `<header class="top"><h1>기록</h1></header><div class="stats"><div class="colA"><div class="sum"><div class="card"><span class="k">최근 7일</span><span class="v">${stats.weekTotal}<small>문장</small></span></div><div class="card"><span class="k">연속</span><span class="v">${stats.streak}<small>일</small></span></div><div class="card"><span class="k">평균 점수</span><span class="v">${stats.average == null ? "—" : stats.average}<small>점</small></span></div></div><section class="card"><div class="card-h"><h2>날짜별 연습량</h2><span class="tag plain" style="margin-left:auto">최근 14일</span></div><div class="chart" role="img" aria-label="최근 14일 연습 문장 수">${chart}</div></section></div><div class="colB"><section class="card"><div class="card-h"><h2>트랙별 평균</h2></div>${tracks}</section><section class="card top5"><div class="card-h"><h2>자주 틀리는 소리</h2></div><div>${soundRows}</div></section></div>${rail}</div>`;
+  const body = `<header class="top"><h1>기록</h1></header><div class="stats"><div class="colA"><div class="sum"><div class="card"><span class="k">최근 7일</span><span class="v">${stats.weekTotal}<small>문장</small></span></div><div class="card"><span class="k">연속</span><span class="v">${stats.streak}<small>일</small></span></div><div class="card"><span class="k">평균 점수</span><span class="v">${stats.average == null ? "—" : stats.average}<small>점</small></span></div></div><section class="card"><div class="card-h"><h2>날짜별 연습량</h2><span class="tag plain" style="margin-left:auto">최근 14일</span></div><div class="chart" role="img" aria-label="최근 14일 연습 문장 수">${chart}</div></section>${transferCard(stats)}</div><div class="colB"><section class="card"><div class="card-h"><h2>트랙별 평균</h2></div>${tracks}</section><section class="card top5"><div class="card-h"><h2>자주 틀리는 소리</h2></div><div>${soundRows}</div></section></div>${rail}</div>`;
   return shell("stats", false, body);
 }
 
@@ -386,7 +491,7 @@ function viewPractice(model) {
   const self = unsupported || ui.offerManual || manual ? selfCard(manual ? evaluation.score : null) : "";
   const mine = mineCard(sentence, clip);
   const recent = recentCard(attempts, best);
-  const head = `<div class="prac-head"><div class="top"><a class="icon-btn" href="${trackHash(track.id)}" aria-label="레슨 목록">${I.back}</a><h1>${esc(lesson.title)}</h1><span class="sp pos">${index + 1}/8</span>${prev ? `<a class="icon-btn" href="${practiceHash(track.id, prev.lessonId, prev.index)}" aria-label="이전 문장">${I.back}</a>` : `<button class="icon-btn" type="button" disabled aria-label="이전 문장">${I.back}</button>`}${next ? `<a class="icon-btn" href="${practiceHash(track.id, next.lessonId, next.index)}" aria-label="다음 문장">${I.next}</a>` : `<button class="icon-btn" type="button" disabled aria-label="다음 문장">${I.next}</button>`}</div><div class="steps" aria-hidden="true">${steps}</div></div>`;
+  const head = `<div class="prac-head"><div class="top"><a class="icon-btn" href="${trackHash(track.id)}" aria-label="레슨 목록">${I.back}</a><h1>${esc(lesson.title)}</h1><span class="sp pos">${index + 1}/8</span>${prev ? `<a class="icon-btn" href="${practiceHash(track.id, prev.lessonId, prev.index)}" aria-label="이전 문장">${I.back}</a>` : `<button class="icon-btn" type="button" disabled aria-label="이전 문장">${I.back}</button>`}${next ? `<a class="icon-btn" href="${practiceHash(track.id, next.lessonId, next.index)}" aria-label="다음 문장">${I.next}</a>` : `<button class="icon-btn" type="button" disabled aria-label="다음 문장">${I.next}</button>`}</div><div class="steps" aria-hidden="true">${steps}</div>${roundPanel(model, busy, clip)}</div>`;
   const sent = `<section class="card sent" aria-label="연습 문장"><div class="who"><span class="tile sm ${track.id === "ja" ? "jp" : "en"}">${track.id === "ja" ? "あ" : "A"}</span>${esc(track.title)} · 문장 ${index + 1}</div>${target}<p class="mean">${esc(sentence.meaning)}</p>${tip}${limit}<div class="ft">듣기 속도<div class="seg" role="group" aria-label="듣기 속도"><button type="button" data-action="speed" data-speed="0.7" aria-pressed="${slow}">느리게</button><button type="button" data-action="speed" data-speed="1" aria-pressed="${!slow}">보통</button></div></div></section>`;
   const actions = `<div class="actions">${error}${live}<div class="act-row"><button class="act" type="button" data-action="${ui.phase === "speaking" ? "stop-speak" : "listen"}" aria-pressed="${ui.phase === "speaking"}" ${busy ? "disabled" : ""}><span class="ic">${ui.phase === "speaking" ? I.stop : I.speaker}</span>${ui.phase === "speaking" ? "재생 중지" : "듣기"}<span class="speed">${esc(speedName(progress.speed))}</span></button><button class="act speak${listening ? " rec" : ""}" type="button" data-action="${speakAction}" aria-pressed="${listening}" ${ui.phase === "processing" ? "disabled" : ""}><span class="ic">${listening || preparing ? I.stop : I.mic}</span>${speakLabel}</button><button class="act" type="button" data-action="${recordAside ? "record" : "play-mine"}" ${(clip || recordAside) && !busy ? "" : "disabled"}><span class="ic">${recordAside ? I.mic : I.play}</span>${recordAside ? "녹음" : "내 녹음"}<span class="speed">${esc(mineLabel)}</span></button></div>${iosNote}</div>`;
   const audio = clip ? `<audio id="clip" class="clip" src="${esc(clip.url)}"></audio>` : "";
@@ -449,6 +554,14 @@ function paint() {
   else if (model.kind === "practice") root.innerHTML = viewPractice(model);
   else root.innerHTML = viewMissing();
   root.querySelector(".main").scrollTop = scrollTop;
+  window.clearInterval(roundTimer);
+  if (roundIndex(model) >= 0) {
+    roundTimer = window.setInterval(() => {
+      const label = document.getElementById("round-time");
+      if (label) label.textContent = roundTime();
+      if (!label || !round || Date.now() >= round.until) window.clearInterval(roundTimer);
+    }, 1000);
+  } else { round = null; }
   ensureTicker();
   if (ui.offerManual || ui.result?.evaluation?.manual) revealSelfCheck();
 }
@@ -680,7 +793,7 @@ function onRate(model, score) {
   };
   ui.error = "";
   paint();
-  if (value === 100) {
+  if (value === 100 && roundIndex(model) < 0) {
     const next = neighborSentence(model.track, model.lesson.id, model.index, 1);
     if (next) location.hash = practiceHash(model.track.id, next.lessonId, next.index);
   }
@@ -701,6 +814,13 @@ function onClick(event) {
   const button = event.target.closest("[data-action]");
   if (!button || button.disabled) return;
   const action = button.dataset.action;
+  if (action === "mix-start") {
+    round = { until: Date.now() + 300000, rows: practiceQueue(progress) };
+    return jumpRound(0);
+  }
+  if (action === "scores-export") return exportFile();
+  if (action === "scores-import") return document.getElementById("scores-file")?.click();
+  if (action === "week-copy") return copyWeek();
   if (action === "open-lesson") {
     const track = getTrack(button.dataset.track);
     const lesson = getLesson(track, button.dataset.lesson);
@@ -730,6 +850,10 @@ function onClick(event) {
   }
   const model = activeSentence();
   if (!model) return;
+  if (action === "mix-next" && round) return jumpRound(roundIndex(model) + 1);
+  if (action === "mix-end" && round) return jumpRound(round.rows.length);
+  if (action === "mix-record") return onRecord(model);
+  if (action === "mix-compare") return onListen(model, "alt");
   if (action === "listen") onListen(model, "model");
   else if (action === "stop-speak") { stopSpeaking(); paint(); }
   else if (action === "speak") onSpeak(model);
@@ -746,9 +870,16 @@ function boot() {
   const root = document.getElementById("app");
   root.classList.add("sy");
   root.addEventListener("click", onClick);
+  root.addEventListener("change", (event) => {
+    if (event.target.id !== "scores-file") return;
+    const file = event.target.files[0];
+    event.target.value = "";
+    importFile(file);
+  });
   window.addEventListener("pagehide", () => {
     stopSpeaking();
     abandonSession();
+    window.clearInterval(roundTimer);
     window.clearInterval(ticker);
     document.getElementById("clip")?.pause();
   });

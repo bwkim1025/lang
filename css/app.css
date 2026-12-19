@@ -414,3 +414,8 @@ audio.clip { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-ev
   }
   .app.focus .wrap { padding-bottom: calc(150px + var(--sab, 0px)); }
 }
+
+.mix { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:12px; background:var(--sub); border-radius:14px; font-size:13px; }
+.mix p { flex-basis:100%; color:var(--mute); }
+.mix #round-time { margin-left:auto; font-variant-numeric:tabular-nums; }
+.mix .btn { padding:0 10px; flex:1 1 auto; font-size:13px; }

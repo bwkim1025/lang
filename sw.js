@@ -1,4 +1,4 @@
-const CACHE = "pronounce-shell-v6";
+const CACHE = "pronounce-shell-v7";
 
 const ASSETS = [
   "./",
@@ -7,6 +7,7 @@ const ASSETS = [
   "./manifest.webmanifest",
   "./favicon.ico",
   "./js/app.js",
+  "./js/practice.js",
   "./js/data.js",
   "./js/diff.js",
   "./js/kana.js",
