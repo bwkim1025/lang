@@ -23,7 +23,7 @@ test("activation preserves caches for other apps on the same origin", async () =
     clients: { async claim() {} },
     skipWaiting() {},
   };
-  runInNewContext(source, { self, caches, URL });
+  runInNewContext(source, { self, caches, URL, Request });
   async function run(name) {
     let promise;
     handlers[name]({ waitUntil(value) { promise = value; } });
