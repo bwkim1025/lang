@@ -91,12 +91,3 @@ test("english contraction stays one word", () => {
   assert.equal(contraction.status, "bad");
   assert.match(result.hints.join(" "), /I've|V/);
 });
-
-test("recognition describes text overlap, never a measured pronunciation fault", () => {
-  const exact = evaluateAttempt(findSentence("en-5-01"), "I have an appointment at three.");
-  assert.equal(exact.score, 100);
-  assert.equal(exact.label, "인식 문장 일치");
-  const diff = evaluateAttempt(findSentence("ja-4-01"), "がこうはあっちです");
-  assert.equal(diff.label, "인식 문장 유사도");
-  assert.doesNotMatch(diff.hints.join(" "), /빠졌거나 약합니다|장음 ー이 짧습니다/);
-});

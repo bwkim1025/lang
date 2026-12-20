@@ -1,4 +1,4 @@
-const CACHE = "pronounce-shell-v11";
+const CACHE = "pronounce-shell-v12";
 
 const ASSETS = [
   "./",
@@ -7,7 +7,6 @@ const ASSETS = [
   "./manifest.webmanifest",
   "./favicon.ico",
   "./js/app.js",
-  "./js/practice.js",
   "./js/data.js",
   "./js/diff.js",
   "./js/kana.js",
@@ -17,6 +16,7 @@ const ASSETS = [
   "./js/storage.js",
   "./js/take.js",
   "./icons/favicon.ico",
+  "./icons/icon.svg",
   "./icons/favicon-32.png",
   "./icons/apple-touch-icon.png",
   "./icons/icon-192.png",
@@ -31,14 +31,8 @@ const ASSETS = [
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil((async () => {
-    const cache = await caches.open(CACHE);
-    // Fetch the lesson data and renderer together even if an older HTTP response is fresh.
-    await cache.addAll(ASSETS.map(path =>
-      new Request(new URL(path, self.registration.scope), { cache: "reload" })
-    ));
-    await self.skipWaiting();
-  })());
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)));
+  self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {

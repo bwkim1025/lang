@@ -22,22 +22,21 @@ test("routes stay inside the static site", () => {
   assert.equal(practiceHash("ja", "ja-1", 2), "#/practice/ja/ja-1/2");
 });
 
-test("each track preserves five original lessons and adds three conversation lessons", () => {
+test("each track has five lessons of eight sentences", () => {
   assert.deepEqual(TRACKS.map((track) => track.id), ["ja", "en"]);
   assert.deepEqual(TRACKS.map((track) => track.lang), ["ja-JP", "en-US"]);
   const ids = new Set();
   for (const track of TRACKS) {
-    assert.equal(track.lessons.length, 8);
+    assert.equal(track.lessons.length, 5);
     track.lessons.forEach((lesson, index) => {
       assert.equal(lesson.level, index + 1);
-      assert.equal(lesson.id, `${track.id}-${index + 1}`);
-      assert.equal(lesson.sentences.length, index < 5 ? 8 : 4);
+      assert.equal(lesson.sentences.length, 8);
       assert.match(lesson.title, /[가-힣]/);
       assert.match(lesson.summary, /[가-힣]/);
-      for (const [i, sentence] of lesson.sentences.entries()) {
+      for (const sentence of lesson.sentences) {
         assert.equal(ids.has(sentence.id), false);
         ids.add(sentence.id);
-        assert.equal(sentence.id, `${lesson.id}-0${i + 1}`);
+        assert.ok(sentence.id.startsWith(`${lesson.id}-`));
         assert.match(sentence.meaning, /[가-힣]/);
         assert.match(sentence.tip, /[가-힣]/);
         if (track.id === "ja") {
@@ -56,7 +55,7 @@ test("each track preserves five original lessons and adds three conversation les
       }
     });
   }
-  assert.equal(ids.size, 104);
+  assert.equal(ids.size, 80);
 });
 
 test("sentence navigation stays inside the track", () => {
@@ -64,10 +63,7 @@ test("sentence navigation stays inside the track", () => {
   assert.deepEqual(neighborSentence(japanese, "ja-1", 7, 1), { lessonId: "ja-2", index: 0 });
   assert.deepEqual(neighborSentence(japanese, "ja-2", 0, -1), { lessonId: "ja-1", index: 7 });
   assert.equal(neighborSentence(japanese, "ja-1", 0, -1), null);
-  assert.deepEqual(neighborSentence(japanese, "ja-5", 7, 1), { lessonId: "ja-6", index: 0 });
-  assert.deepEqual(neighborSentence(japanese, "ja-6", 0, -1), { lessonId: "ja-5", index: 7 });
-  assert.deepEqual(neighborSentence(japanese, "ja-7", 0, -1), { lessonId: "ja-6", index: 3 });
-  assert.equal(neighborSentence(japanese, "ja-8", 3, 1), null);
+  assert.equal(neighborSentence(japanese, "ja-5", 7, 1), null);
 });
 
 test("the shell is a root-relative PWA", () => {

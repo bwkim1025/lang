@@ -3,7 +3,6 @@ const RECORDER_TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "au
 export function clampSpeed(speed) {
   const value = Number(speed);
   if (!Number.isFinite(value)) return 0.8;
-  if ([0.65, 0.85, 1.2].includes(value)) return value;
   const stepped = Math.round(value * 10) / 10;
   return Math.min(1, Math.max(0.6, stepped));
 }
@@ -56,12 +55,11 @@ export function pickVoice(voices, lang) {
     else if (prefix && voiceLang.startsWith(prefix)) score = 20;
     if (score < 0) continue;
     const name = String(voice?.name || "");
-    if (/natural|neural|enhanced|premium|高品質|拡張|高音質/i.test(name)) score += 46;
     if (/google/i.test(name)) score += 30;
     if (prefix === "ja" && /kyoko|nanami|otoya|haruka|日本語/i.test(name)) score += 18;
     if (prefix === "en" && /en-us|us english|samantha|aria|jenny|guy/i.test(`${name} ${voiceLang}`)) score += 12;
     if (voice?.localService) score += 4;
-    if (/espeak|compact|legacy/i.test(name)) score -= 18;
+    if (/espeak|compact/i.test(name)) score -= 6;
     ranked.push({ voice, score });
   }
   ranked.sort((a, b) => b.score - a.score || String(a.voice.name).localeCompare(String(b.voice.name)));
@@ -76,19 +74,14 @@ export function speak({ synth, Utterance, text, lang, rate, voice, onend, onerro
   if (synth.speaking || synth.pending) {
     try { synth.cancel(); } catch { /* already idle */ }
   }
-  let utterance;
-  try {
-    utterance = new Ctor(text);
-    utterance.lang = lang;
-    utterance.rate = clampSpeed(rate);
-    if (voice) utterance.voice = voice;
-    if (onend) utterance.onend = onend;
-    if (onerror) utterance.onerror = onerror;
-    try { synth.resume?.(); } catch { /* resume is optional */ }
-    synth.speak(utterance);
-  } catch {
-    return { ok: false, reason: "failed" };
-  }
+  const utterance = new Ctor(text);
+  utterance.lang = lang;
+  utterance.rate = clampSpeed(rate);
+  if (voice) utterance.voice = voice;
+  if (onend) utterance.onend = onend;
+  if (onerror) utterance.onerror = onerror;
+  try { synth.resume?.(); } catch { /* resume is optional */ }
+  synth.speak(utterance);
   return {
     ok: true,
     utterance,
