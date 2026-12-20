@@ -105,3 +105,25 @@ test("microphone denial leaves conversation playback and manual progress availab
   action("listen");
   assert.match(root.innerHTML, /듣기를 지원하지 않습니다/);
 });
+
+test("recognition-only results show a stress cue and never claim pronunciation accuracy", async () => {
+  const { root, action, getStored } = setup();
+  let recognition;
+  window.SpeechRecognition = class extends EventTarget {
+    start() { recognition = this; }
+    stop() {}
+    abort() {}
+  };
+  location.hash = "#/practice/en/en-5/0";
+  await import("../js/app.js?recognition_only");
+  action("speak");
+  const words = Object.assign([{transcript:"I have an appointment at three."}], {isFinal:true});
+  recognition.dispatchEvent(Object.assign(new Event("result"), {results:[words]}));
+  recognition.dispatchEvent(new Event("end"));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(root.innerHTML, /인식 문장 일치/);
+  assert.match(root.innerHTML, /발음과 강세는 녹음으로/);
+  assert.match(root.innerHTML, /ap-POINT-ment/);
+  assert.doesNotMatch(root.innerHTML, /기기 음성 → 내 녹음 듣기|아주 좋아요|어긋난 부분이 없습니다/);
+  assert.equal(JSON.parse(getStored()).sentences["en-5-01"].bestScore, 100);
+});

@@ -18,7 +18,7 @@ function setup(fail) {
         requested.push(...items);
         if(fail) throw Error("quota");
       }}; },
-      async keys(){return ["pronounce-shell-v7","pronounce-shell-v8","study:other:v8"];},
+      async keys(){return ["pronounce-shell-v7","pronounce-shell-v8","pronounce-shell-v10","pronounce-shell-v11","study:other:v8"];},
       async delete(name){removed.push(name);}
     }
   });
@@ -37,7 +37,7 @@ test("the new language app reloads the complete shell before activation",async()
   assert.ok(app.requested.every(q=>q.cache==="reload" && q.url.startsWith("https://example.test/lang/")));
   assert.ok(app.requested.some(q=>q.url.endsWith("/js/data.js")));
   await app.dispatch("activate");
-  assert.deepEqual(app.removed,["pronounce-shell-v7"]);
+  assert.deepEqual(app.removed,["pronounce-shell-v7","pronounce-shell-v8","pronounce-shell-v10"]);
 });
 test("an interrupted installation leaves the working version active",async()=>{
   const app=setup(true);

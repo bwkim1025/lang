@@ -1,4 +1,4 @@
-const CACHE = "pronounce-shell-v8";
+const CACHE = "pronounce-shell-v11";
 
 const ASSETS = [
   "./",
@@ -17,7 +17,6 @@ const ASSETS = [
   "./js/storage.js",
   "./js/take.js",
   "./icons/favicon.ico",
-  "./icons/icon.svg",
   "./icons/favicon-32.png",
   "./icons/apple-touch-icon.png",
   "./icons/icon-192.png",

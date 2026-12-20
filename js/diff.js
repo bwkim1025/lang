@@ -41,10 +41,7 @@ export function alignUnits(target, hyp) {
 }
 
 export function scoreLabel(score) {
-  if (score >= 90) return "아주 좋아요";
-  if (score >= 75) return "좋아요";
-  if (score >= 60) return "조금만 더";
-  return "다시 해 봐요";
+  return score === 100 ? "인식 문장 일치" : "인식 문장 유사도";
 }
 
 export function manualLabel(score) {
@@ -198,7 +195,7 @@ function evaluateJapanese(sentence, recognizedRaw) {
   const hints = [];
   const ratio = targetUnits.length ? matched / targetUnits.length : 0;
   if (ratio < 0.45) {
-    pushHint(hints, "들은 말이 목표와 많이 다릅니다. 느리게 한 번 듣고, 짧게 따라 해 보세요.");
+    pushHint(hints, "인식된 문장이 목표와 많이 다릅니다. 느리게 한 번 듣고, 짧게 따라 해 보세요.");
     pushHint(hints, sentence.tip);
   } else {
     for (const piece of targetPieces) {
@@ -207,13 +204,13 @@ function evaluateJapanese(sentence, recognizedRaw) {
     const missedChars = targetUnits.filter((char, index) => !targetOk[index]);
     const noted = hints.join(" ");
     if (missedChars.includes("っ") && !noted.includes("っ")) {
-      pushHint(hints, "작은 っ이 빠졌거나 약합니다. 한 박자 끊었다가 다음 소리를 조금 세게 말하세요.");
+      pushHint(hints, "작은 っ은 한 박자 멈춘 뒤 다음 소리로 이어 보세요.");
     }
     if (missedChars.includes("ー") && !noted.includes("ー") && !noted.includes("장음")) {
-      pushHint(hints, "장음 ー이 짧습니다. 앞 모음을 한 박자 더 끄세요.");
+      pushHint(hints, "장음 ー 앞의 모음을 한 박자 더 끌어 보세요.");
     }
     if (missedChars.includes("ん") && !noted.includes("ん")) {
-      pushHint(hints, "ん이 빠졌거나 약합니다. 코로 한 박자 울리고 다음 소리로 넘어가세요.");
+      pushHint(hints, "ん은 코로 한 박자 울린 뒤 다음 소리로 이어 보세요.");
     }
     if (!hints.length && targetPieces.some((piece) => problem(piece.status))) pushHint(hints, sentence.tip);
   }
@@ -297,7 +294,7 @@ function evaluateEnglish(sentence, recognizedRaw) {
   const ratio = targetWords.length ? matched / targetWords.length : 0;
   const hintMap = sentence.hints || {};
   if (ratio < 0.45) {
-    pushHint(hints, "들은 말이 목표와 많이 다릅니다. 느리게 한 번 듣고, 짧게 따라 해 보세요.");
+    pushHint(hints, "인식된 문장이 목표와 많이 다릅니다. 느리게 한 번 듣고, 짧게 따라 해 보세요.");
     pushHint(hints, sentence.tip);
   } else {
     for (const piece of targetPieces) {
