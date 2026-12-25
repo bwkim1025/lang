@@ -80,7 +80,7 @@ test("the shell is a root-relative PWA", () => {
   assert.match(worker, /const CACHE = "pronounce-shell-v\d+"/);
   const assets = [...worker.matchAll(/"(\.\/[^"]+)"/g)].map((match) => match[1]);
   assert.ok(assets.includes("./index.html"));
-  assert.ok(assets.includes("./fonts/SpoqaHanSansNeo-Medium.woff2"));
+  assert.ok(assets.includes("./fonts/WantedSansVariable.woff2"));
   assert.ok(assets.includes("./fonts/NotoSansJP-Regular.woff2"));
   assert.ok(assets.includes("./fonts/NotoSansJP-Regular.woff2"));
   for (const asset of assets) {

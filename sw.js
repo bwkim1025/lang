@@ -26,8 +26,7 @@ const ASSETS = [
   "./icons/icon-maskable-192.png",
   "./icons/icon-maskable-512.png",
   "./fonts/NotoSansJP-Regular.woff2",
-  "./fonts/SpoqaHanSansNeo-Medium.woff2",
-  "./fonts/SpoqaHanSansNeo-Bold.woff2",
+  "./fonts/WantedSansVariable.woff2",
   "./fonts/noto-sans-latin-400.woff2",
   "./fonts/noto-sans-latin-ext-400.woff2",
 ];

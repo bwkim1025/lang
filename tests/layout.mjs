@@ -76,7 +76,7 @@ try {
     const fonts = await page.evaluate(async () => {
       await document.fonts.ready;
       return {
-        gothic: document.fonts.check("700 16px 'Spoqa Han Sans Neo'"),
+        gothic: document.fonts.check("700 16px 'Wanted Sans'"),
         noto: document.fonts.check("500 28px 'Noto Sans JP'"),
         ruby: document.querySelectorAll("rt").length,
       };
