@@ -18,6 +18,7 @@ async function measure(page) {
     for (const el of document.querySelectorAll("body *")) {
       const box = el.getBoundingClientRect();
       if (box.width === 0 && box.height === 0) continue;
+      if (el.parentElement.closest(".lsc")) continue; // 옆으로 미는 레슨 줄 안쪽
       if (box.right > root.clientWidth + 1 || box.left < -1) {
         offenders.push(`${el.tagName}.${String(el.className).slice(0, 80)} right=${Math.round(box.right)} left=${Math.round(box.left)}`);
       }
@@ -75,7 +76,7 @@ try {
     const fonts = await page.evaluate(async () => {
       await document.fonts.ready;
       return {
-        gothic: document.fonts.check("400 16px 'Gothic A1'"),
+        gothic: document.fonts.check("700 16px 'Spoqa Han Sans Neo'"),
         noto: document.fonts.check("500 28px 'Noto Sans JP'"),
         ruby: document.querySelectorAll("rt").length,
       };
@@ -100,7 +101,7 @@ try {
     info = await measure(page);
     assertFit(info, `stats dark ${width}`);
     const dark = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    if (dark !== "rgb(21, 19, 19)") throw new Error(`dark background ${dark} at ${width}`);
+    if (dark !== "rgb(19, 8, 12)") throw new Error(`dark background ${dark} at ${width}`);
     await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]);
   }
 

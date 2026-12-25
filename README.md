@@ -26,6 +26,8 @@ python3 -m http.server 4173
 
 - `js/data.js`: 일본어·영어 레슨. 문장을 이 파일에 추가하면 됩니다.
 - 점수는 `localStorage` 키 `pronounce.progress.v1` 에만 저장됩니다. 이전 키는 지우지 않습니다.
-- 글꼴은 Pretendard Variable과 Noto Sans JP를 함께 둡니다. 라이선스는 `fonts/` 의 SIL Open Font License입니다.
+- 화면 설정(밝기, 음성 인식 없이 연습, 언어별 보던 자리)은 `pronounce.ui.v1` 에 따로 저장됩니다.
+- `js/views.js`가 화면을 그리고, 계산은 `js/present.js`와 `js/stats.js`가 맡습니다. `js/app.js`는 누르기와 듣기·녹음 흐름을 잇습니다.
+- 글꼴은 한글 Spoqa Han Sans Neo, 영어 Noto Sans, 일본어 Noto Sans JP를 함께 둡니다. 라이선스는 `fonts/` 의 SIL Open Font License입니다.
 
 GitHub Pages는 `main` 브랜치 루트를 배포합니다. 서비스 워커 캐시를 바꿀 때는 `sw.js` 의 `CACHE` 값을 올립니다.

@@ -1,4 +1,4 @@
-const CACHE = "pronounce-shell-v12";
+const CACHE = "pronounce-shell-v13";
 
 const ASSETS = [
   "./",
@@ -10,11 +10,13 @@ const ASSETS = [
   "./js/data.js",
   "./js/diff.js",
   "./js/kana.js",
+  "./js/present.js",
   "./js/route.js",
   "./js/speech.js",
   "./js/stats.js",
   "./js/storage.js",
   "./js/take.js",
+  "./js/views.js",
   "./icons/favicon.ico",
   "./icons/icon.svg",
   "./icons/favicon-32.png",
@@ -24,8 +26,8 @@ const ASSETS = [
   "./icons/icon-maskable-192.png",
   "./icons/icon-maskable-512.png",
   "./fonts/NotoSansJP-Regular.woff2",
-  "./fonts/gothic-a1-korean-400.woff2",
-  "./fonts/gothic-a1-latin-400.woff2",
+  "./fonts/SpoqaHanSansNeo-Medium.woff2",
+  "./fonts/SpoqaHanSansNeo-Bold.woff2",
   "./fonts/noto-sans-latin-400.woff2",
   "./fonts/noto-sans-latin-ext-400.woff2",
 ];
@@ -64,7 +66,7 @@ async function fromCacheOrNetwork(request) {
       return (await cache.match("./index.html")) || (await cache.match("./")) || Response.error();
     }
     // The shell keeps a regular face per script; extra weights are cached on first use.
-    const font = new URL(request.url).pathname.match(/\/fonts\/((?:gothic-a1-(?:korean|latin)|noto-sans-(?:latin|latin-ext)))-(?:500|600|700|800)\.woff2$/);
+    const font = new URL(request.url).pathname.match(/\/fonts\/(noto-sans-(?:latin|latin-ext))-(?:500|700)\.woff2$/);
     if (font) {
       const regular = await cache.match(`./fonts/${font[1]}-400.woff2`);
       if (regular) return regular;
