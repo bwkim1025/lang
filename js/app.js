@@ -353,7 +353,7 @@ function saveClip(sentenceId, info, seconds) {
   };
   clips.set(sentenceId, clip);
   ui.playMode = "alt";
-  clipPlayer().src = clip.url;
+  if (clip.blob.size) clipPlayer().src = clip.url; // 소리가 들어오기 전에 끝난 빈 녹음은 미리 열지 않는다
   readPeaks(clip, sentenceId);
 }
 
