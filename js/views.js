@@ -255,7 +255,7 @@ function shortcuts(s, model) {
 
 export function viewHome(s, model) {
   const stats = buildStats(s.progress);
-  const resume = s.wide ? "" : `<section class="card pad"><div class="sec-h"><h2>이어서 하기</h2></div><div class="list">${placeRows(s)}</div></section>`;
+  const resume = s.wide ? "" : `<section class="card pad resume"><div class="sec-h"><h2>이어서 하기</h2></div><div class="list">${placeRows(s)}</div></section>`;
   return shell(s, "home", `<div class="grid home">${hero(s, model, stats)}${lessonSteps(s, model)}${reviewCard(s)}${resume}<div class="col">${languageCards(s)}${weekCard(stats)}</div>${recentCard(s)}${shortcuts(s, model)}${foot}</div>`);
 }
 
