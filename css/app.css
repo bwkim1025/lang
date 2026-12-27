@@ -18,7 +18,8 @@ body{margin:0;font-family:"Wanted Sans","Pretendard","Noto Sans JP","Apple SD Go
 h1,h2,h3,h4,p,figure,ul,ol,blockquote{margin:0}
 ul,ol{padding:0;list-style:none}
 h1,h2,h3,h4{text-wrap-style:balance;letter-spacing:-.025em;line-height:1.3}
-p,li,dd,small,span{text-wrap-style:pretty}
+/* 여러 줄이 되는 짧은 글은 줄 길이를 고르게 나눠 끝에 한두 마디만 떨어지지 않게 한다 */
+p,li,dd,small,span,em,summary{text-wrap-style:balance}
 button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 button{border:0;background:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 a{color:inherit;text-decoration:none}
