@@ -1,7 +1,7 @@
 // 화면을 그리는 곳. 기록·채점·녹음은 건드리지 않고 app.js가 넘긴 상태(s)만 읽습니다.
 import { TRACKS, findSentence, listSentenceIds, neighborSentence, surfaceText } from "./data.js";
 import { manualLabel } from "./diff.js";
-import { attemptsOn, hintRows, monthGrid, monthOf, phraseGroups, placeFor, sentenceUnits, soundGlyph, waveMarks, waveShape } from "./present.js";
+import { attemptsOn, dayTitle, hintRows, monthGrid, monthOf, phraseGroups, placeFor, relativeTime, sentenceUnits, shownScore, soundGlyph, waveMarks, waveShape } from "./present.js";
 import { lessonsHash, practiceHash, statsHash, trackHash } from "./route.js";
 import { activityByDay, buildStats, listAttempts, mistakeSounds, resumeIndex, reviewSentences } from "./stats.js";
 import { summarize } from "./storage.js";
@@ -44,33 +44,19 @@ export function clock(ms) {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
-function relativeTime(iso) {
-  const then = new Date(iso).getTime();
-  if (Number.isNaN(then)) return "";
-  const delta = Date.now() - then;
-  if (delta < 60000) return "방금";
-  if (delta < 3600000) return `${Math.floor(delta / 60000)}분 전`;
-  if (delta < 86400000) return `${Math.floor(delta / 3600000)}시간 전`;
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-  const key = (date) => `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
-  if (key(new Date(iso)) === key(yesterday)) return "어제";
-  return new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric" }).format(new Date(iso));
-}
-
 /* ── 작은 조각 ── */
 const isBusy = (ui) => ui.phase === "preparing" || ui.phase === "recording" || ui.phase === "processing";
 const isPlaying = (ui) => ui.phase === "speaking" || ui.clipOn;
 const percent = (part, total) => (total ? Math.round((part / total) * 100) : 0);
 const tone = (score) => (score >= 80 ? "hi" : score < 70 ? "low" : "mid");
-const bestOf = (s, id) => {
-  const best = s.progress.sentences?.[id]?.bestScore;
-  return typeof best === "number" ? best : null;
-};
+const bestOf = (s, id) => shownScore(s.progress.sentences?.[id]?.bestScore);
 const lessonSum = (s, lesson) => summarize(lesson.sentences.map((sentence) => sentence.id), s.progress);
 const trackSum = (s, track) => summarize(listSentenceIds(track), s.progress);
 const mark = (track) => `<span class="lm" lang="${track.id}" role="img" aria-label="${esc(track.title)}">${track.id === "ja" ? "あ" : "A"}</span>`;
-const badge = (score) => (score == null ? '<span class="sc no">아직</span>' : `<span class="sc ${tone(score)} num">${score}</span>`);
+const badge = (value) => {
+  const score = shownScore(value);
+  return score == null ? '<span class="sc no">아직</span>' : `<span class="sc ${tone(score)} num">${score}</span>`;
+};
 const attemptBadge = (attempt) => (attempt.source === "manual"
   ? `<span class="sc self ${attempt.score >= 90 ? "hi" : attempt.score < 60 ? "low" : "mid"}">${esc(manualLabel(attempt.score))}</span>`
   : badge(attempt.score));
@@ -253,7 +239,8 @@ function weekCard(stats) {
 function recentCard(s) {
   const rows = listAttempts(s.progress).slice(s.wide ? -6 : -4).reverse().map((attempt) => {
     const found = findSentence(attempt.sentenceId);
-    return found ? row(found.track, found.lesson, found.index, `${found.lesson.title}, ${relativeTime(attempt.at)}`, attemptBadge(attempt)) : "";
+    const when = relativeTime(attempt.at);
+    return found ? row(found.track, found.lesson, found.index, when ? `${found.lesson.title}, ${when}` : found.lesson.title, attemptBadge(attempt)) : "";
   }).join("");
   return `<section class="card pad"><div class="sec-h"><h2>최근 기록</h2></div>${rows ? `<div class="list">${rows}</div>` : '<p class="emp">아직 기록이 없어요. 말하기를 하면 최근 연습이 여기에 모여요.</p>'}<a class="mbtn tap" href="${statsHash()}">기록 보기</a></section>`;
 }
@@ -337,9 +324,10 @@ function mineCard(s, model) {
 
 function triesCard(s, sentence) {
   const record = s.progress.sentences?.[sentence.id];
-  const attempts = Array.isArray(record?.attempts) ? [...record.attempts].reverse() : [];
+  // 점수가 없는 옛 시도는 기록 화면과 같게 세지 않는다.
+  const attempts = Array.isArray(record?.attempts) ? record.attempts.filter((attempt) => typeof attempt?.score === "number").reverse() : [];
   const best = bestOf(s, sentence.id);
-  const rows = attempts.map((attempt) => `<div class="trr"><span>${esc(relativeTime(attempt.at))}${best != null && attempt.score === best ? '<i class="topm">최고</i>' : ""}</span>${attemptBadge(attempt)}</div>`).join("");
+  const rows = attempts.map((attempt) => `<div class="trr"><span>${esc(relativeTime(attempt.at) || "날짜 없음")}${best != null && shownScore(attempt.score) === best ? '<i class="topm">최고</i>' : ""}</span>${attemptBadge(attempt)}</div>`).join("");
   return `<section class="card pad"><div class="sec-h"><h2>이 문장 점수</h2><small class="num">${best == null ? "" : `최고 ${best}점`}</small></div>${rows ? `<div class="list">${rows}</div>` : '<p class="emp">말하면 여기에 점수가 쌓여요.</p>'}</section>`;
 }
 
@@ -373,14 +361,12 @@ function speedSeg(s, cls = "") {
 
 /* ── 기록 ── */
 function dayHtml(s, attempts, key, counts) {
-  const { year, month } = monthOf(key);
-  const day = Number(key.slice(8));
   const rows = attemptsOn(attempts, key).map((attempt) => {
     const found = findSentence(attempt.sentenceId);
     return found ? row(found.track, found.lesson, found.index, null, attemptBadge(attempt)) : "";
   }).join("");
   const count = counts.get(key) || 0;
-  return `<div class="sec-h dh"><h3>${month}월 ${day}일 ${WEEKDAYS[new Date(year, month - 1, day).getDay()]}요일</h3><small class="num">${count ? `${count}문장` : ""}</small></div>${rows ? `<div class="list">${rows}</div>` : '<p class="emp">이날은 남은 기록이 없어요.</p>'}`;
+  return `<div class="sec-h dh"><h3>${dayTitle(key)}</h3><small class="num">${count ? `${count}문장` : ""}</small></div>${rows ? `<div class="list">${rows}</div>` : '<p class="emp">이날은 남은 기록이 없어요.</p>'}`;
 }
 
 export function viewStats(s) {

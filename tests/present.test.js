@@ -4,9 +4,29 @@ import test from "node:test";
 import { TRACKS, surfaceText } from "../js/data.js";
 import { evaluateAttempt } from "../js/diff.js";
 import {
-  PREFS_KEY, attemptsOn, cleanPrefs, hintRows, loadPrefs, monthGrid, monthOf, peakBars, phraseGroups,
-  placeFor, savePrefs, sentenceUnits, shiftMonth, soundGlyph, unitAt, waveMarks,
+  PREFS_KEY,
+  attemptsOn,
+  cleanPrefs,
+  dateLabel,
+  dayTitle,
+  followToday,
+  hintRows,
+  loadPrefs,
+  monthGrid,
+  monthOf,
+  peakBars,
+  phraseGroups,
+  placeFor,
+  relativeTime,
+  savePrefs,
+  sentenceUnits,
+  shiftMonth,
+  shownScore,
+  soundGlyph,
+  unitAt,
+  waveMarks,
 } from "../js/present.js";
+import { buildStats } from "../js/stats.js";
 import { STORAGE_KEY, emptyProgress } from "../js/storage.js";
 
 const [JA, EN] = TRACKS;
@@ -123,4 +143,95 @@ test("the shipped screens carry no sample wording and no outside address", () =>
     assert.doesNotMatch(text, /예시|시안이라/);
     assert.doesNotMatch(text, /https?:\/\//);
   }
+});
+
+/* ── 실제 기록에서 생기는 날짜 문제 ── */
+test("dates outside this year carry their year", () => {
+  const now = new Date(2027, 0, 5, 9, 0);
+  assert.equal(dateLabel(new Date(2027, 0, 4, 22, 0), now), "1월 4일");
+  assert.equal(dateLabel(new Date(2026, 0, 5, 8, 0), now), "2026년 1월 5일"); // 꼭 1년 전 같은 날짜
+  assert.equal(dateLabel(new Date(2026, 11, 31, 23, 40).toISOString(), now), "2026년 12월 31일");
+  assert.equal(dateLabel(undefined, now), "");
+  assert.equal(dateLabel("not a date", now), "");
+  assert.equal(dayTitle("2027-01-01", now), "1월 1일 금요일");
+  assert.equal(dayTitle("2026-12-31", now), "2026년 12월 31일 목요일");
+  assert.equal(dayTitle("2026-12-27", new Date(2026, 11, 27)), "12월 27일 일요일");
+});
+
+test("how long ago a record was, across midnight and the new year", () => {
+  const now = new Date(2027, 0, 1, 0, 10);
+  const ago = (ms) => new Date(now.getTime() - ms).toISOString();
+  assert.equal(relativeTime(ago(20 * 1000), now), "방금");
+  assert.equal(relativeTime(ago(5 * 60000), now), "5분 전");
+  assert.equal(relativeTime(ago(30 * 60000), now), "30분 전"); // 지난해 12월 31일 23:40
+  assert.equal(relativeTime(ago(11 * 3600000), now), "11시간 전");
+  assert.equal(relativeTime(new Date(2026, 11, 30, 23, 0), now), "2026년 12월 30일");
+  assert.equal(relativeTime(new Date(2026, 11, 31, 0, 5), now), "어제");
+  assert.equal(relativeTime(new Date(2026, 0, 1, 0, 10), now), "2026년 1월 1일");
+  assert.equal(relativeTime(new Date(2027, 5, 1), now), "6월 1일"); // 기기 시계가 앞서 있던 기록
+  assert.equal(relativeTime(new Date(2028, 5, 1), now), "2028년 6월 1일");
+  assert.equal(relativeTime(new Date(2027, 0, 5, 12, 0), new Date(2027, 0, 9, 9, 0)), "1월 5일");
+  for (const missing of [undefined, null, "", "not a date", {}]) assert.equal(relativeTime(missing, now), "");
+  assert.equal(relativeTime(now.getTime() - 3 * 60000, now), "3분 전"); // 숫자로 남은 시각
+});
+
+test("scores on screen stay whole numbers from 0 to 100", () => {
+  assert.equal(shownScore(87), 87);
+  assert.equal(shownScore(0), 0);
+  assert.equal(shownScore(86.6), 87);
+  assert.equal(shownScore(140), 100);
+  assert.equal(shownScore(-5), 0);
+  for (const none of [undefined, null, "95", NaN, Infinity, {}]) assert.equal(shownScore(none), null);
+});
+
+test("the chosen day follows today past midnight unless it was picked", () => {
+  const eve = new Date(2026, 11, 31, 23, 59);
+  const newYear = new Date(2027, 0, 1, 0, 1);
+  const first = followToday({ today: "", day: "", month: null }, eve);
+  assert.deepEqual(first, { today: "2026-12-31", day: "2026-12-31", month: { year: 2026, month: 12 } });
+  assert.equal(followToday(first, eve), first);
+  assert.deepEqual(followToday(first, newYear), { today: "2027-01-01", day: "2027-01-01", month: { year: 2027, month: 1 } });
+  const picked = { today: "2026-12-31", day: "2026-12-24", month: { year: 2026, month: 12 } };
+  assert.deepEqual(followToday(picked, newYear), { today: "2027-01-01", day: "2026-12-24", month: { year: 2026, month: 12 } });
+  const browsing = { today: "2026-12-31", day: "2026-12-31", month: { year: 2026, month: 10 } };
+  assert.deepEqual(followToday(browsing, newYear), { today: "2027-01-01", day: "2027-01-01", month: { year: 2026, month: 10 } });
+});
+
+test("calendar and streak across the turn of the year", () => {
+  const counts = new Map([["2026-12-30", 2], ["2026-12-31", 3], ["2027-01-01", 1]]);
+  const jan = monthGrid({ year: 2027, month: 1 }, counts, new Date(2027, 0, 1, 0, 10));
+  assert.equal(jan.lead, 5); // 2027-01-01은 금요일
+  assert.equal(jan.days.length, 31);
+  assert.ok(jan.days[0].today && !jan.days[0].future && jan.days[1].future);
+  const dec = monthGrid({ year: 2026, month: 12 }, counts, new Date(2027, 0, 1, 0, 10));
+  assert.ok(dec.days.every((day) => !day.future && !day.today));
+  assert.equal(dec.days[30].count, 3);
+  assert.deepEqual(shiftMonth({ year: 2026, month: 12 }, 1), { year: 2027, month: 1 });
+  assert.deepEqual(shiftMonth({ year: 2027, month: 1 }, -1), { year: 2026, month: 12 });
+  assert.deepEqual(shiftMonth({ year: 2027, month: 1 }, -12), { year: 2026, month: 1 });
+});
+
+test("streak, week and fortnight keep counting over the new year", () => {
+  const at = (year, month, day, hour, minute = 0) => new Date(year, month - 1, day, hour, minute).toISOString();
+  const sentences = {};
+  for (let day = 22; day <= 31; day += 1) {
+    const id = `ja-1-0${(day % 8) + 1}`;
+    sentences[id] = { bestScore: 90, attempts: [...(sentences[id]?.attempts || []), { at: at(2026, 12, day, 21), score: 90, source: "manual" }] };
+  }
+  sentences["ja-2-01"] = { bestScore: 95, attempts: [{ at: at(2026, 12, 31, 23, 40), score: 95, source: "manual" }, { at: at(2027, 1, 1, 0, 5), score: 88, source: "manual" }] };
+  const eve = buildStats({ sentences }, new Date(2026, 11, 31, 23, 50));
+  assert.equal(eve.todayLabel, "12월 31일 (목)");
+  assert.equal(eve.todayCount, 2);
+  const stats = buildStats({ sentences }, new Date(2027, 0, 1, 0, 10));
+  assert.equal(stats.todayLabel, "1월 1일 (금)");
+  assert.equal(stats.todayCount, 1);
+  assert.equal(stats.streak, 11);
+  assert.deepEqual(stats.week.map((day) => day.key), ["2026-12-26", "2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01"]);
+  assert.deepEqual(stats.fortnight.map((day) => day.label), ["19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "1"]);
+  assert.equal(stats.fortnight.at(-1).today, true);
+  assert.equal(stats.weekTotal, 8);
+  const later = buildStats({ sentences }, new Date(2027, 0, 5, 9, 0));
+  assert.equal(later.streak, 0);
+  assert.equal(later.todayCount, 0);
+  assert.equal(later.weekTotal, 4);
 });

@@ -1,6 +1,6 @@
 import { TRACKS, getLesson, getTrack, neighborSentence, surfaceText } from "./data.js";
 import { evaluateAttempt, manualLabel } from "./diff.js";
-import { loadPrefs, monthOf, peakBars, placeFor, savePrefs, sentenceUnits, shiftMonth, unitAt } from "./present.js";
+import { followToday, loadPrefs, monthOf, peakBars, placeFor, savePrefs, sentenceUnits, shiftMonth, unitAt } from "./present.js";
 import { lessonsHash, parseHash, practiceHash } from "./route.js";
 import {
   fileExtension,
@@ -11,7 +11,6 @@ import {
   recognitionErrorMessage,
   speak,
 } from "./speech.js";
-import { dayKey } from "./stats.js";
 import { loadProgress, recordAttempt, saveProgress } from "./storage.js";
 import { createTake, isIosDevice } from "./take.js";
 import { clock, mineBars, settingsHtml, viewHome, viewLessons, viewMissing, viewPractice, viewStats, waveHtml } from "./views.js";
@@ -33,8 +32,9 @@ const ui = {
   tip: null,
   moreReview: false,
   hideBanner: false,
-  day: dayKey(new Date()),
-  month: monthOf(dayKey(new Date())),
+  today: "",
+  day: "",
+  month: null,
 };
 
 let progress = null;
@@ -158,6 +158,7 @@ function paint() {
   const root = document.getElementById("app");
   if (!root) return;
   const model = screenModel();
+  Object.assign(ui, followToday(ui)); // 자정을 넘겨 켜 둔 화면도 오늘을 따라간다
   if (model.kind === "practice") rememberPlace(model.track, model.lesson, model.index);
   shown = { kind: model.kind, sentenceId: model.sentence?.id || "" };
   document.title = TITLES[model.kind] || TITLES.home;

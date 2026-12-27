@@ -194,6 +194,61 @@ export function attemptsOn(attempts, key) {
   return [...latest.values()].reverse();
 }
 
+/* 날짜 글. 올해가 아니면 해를 붙여서 지난해 같은 날짜와 헷갈리지 않게 한다. */
+export function dateLabel(value, now = new Date()) {
+  const date = value instanceof Date ? value : new Date(value);
+  if (value == null || Number.isNaN(date.getTime())) return "";
+  const text = `${date.getMonth() + 1}월 ${date.getDate()}일`;
+  return date.getFullYear() === now.getFullYear() ? text : `${date.getFullYear()}년 ${text}`;
+}
+
+const WEEKDAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
+
+/* 달력에서 고른 날의 제목: "12월 31일 목요일", 올해가 아니면 "2026년 12월 31일 목요일" */
+export function dayTitle(key, now = new Date()) {
+  const [year, month, day] = String(key).split("-").map(Number);
+  const date = new Date(year, month - 1, day);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${dateLabel(date, now)} ${WEEKDAY_NAMES[date.getDay()]}요일`;
+}
+
+/* 기록이 언제였는지. 날짜가 없거나 읽을 수 없으면 빈 글 */
+export function relativeTime(value, now = new Date()) {
+  if (value == null || value === "") return "";
+  const date = new Date(value);
+  const then = date.getTime();
+  if (Number.isNaN(then)) return "";
+  const delta = now.getTime() - then;
+  if (delta < -60000) return dateLabel(date, now); // 기기 시계가 달랐던 기록은 날짜 그대로
+  if (delta < 60000) return "방금";
+  if (delta < 3600000) return `${Math.floor(delta / 60000)}분 전`;
+  if (delta < 86400000) return `${Math.floor(delta / 3600000)}시간 전`;
+  const yesterday = new Date(now);
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (dayKey(date) === dayKey(yesterday)) return "어제";
+  return dateLabel(date, now);
+}
+
+/* 화면에 보일 점수: 0~100 사이 정수. 숫자가 아니면 null */
+export function shownScore(value) {
+  if (typeof value !== "number" || !Number.isFinite(value)) return null;
+  return Math.max(0, Math.min(100, Math.round(value)));
+}
+
+/* 자정이 지나면 '오늘'을 따라가던 선택은 새 날로 옮긴다. 직접 고른 날과 달은 그대로 둔다. */
+export function followToday(picked, now = new Date()) {
+  const today = dayKey(now);
+  if (picked.today === today) return picked;
+  const followsDay = !picked.day || picked.day === picked.today;
+  const was = picked.today ? monthOf(picked.today) : null;
+  const followsMonth = !picked.month || (was && picked.month.year === was.year && picked.month.month === was.month);
+  return {
+    today,
+    day: followsDay ? today : picked.day,
+    month: followsDay && followsMonth ? monthOf(today) : picked.month,
+  };
+}
+
 /* 자주 틀리는 소리를 크게 보여 줄 글자 */
 export function soundGlyph(sound) {
   const id = String(sound?.id || "");
