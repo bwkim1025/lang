@@ -61,7 +61,7 @@ img,svg{display:block;max-width:100%}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 :root{
   --r-a:#EC6C96;--r-b:#E0507F;--r-c:#B02A58;--r-d:#8E1D45;--amb:#FFD66B;
-  --accent:#D23A6E;--accent-t:#BF2E62;--accent-soft:#FDE6EE;--accent-ink:#9A2550;
+  --accent:#D63F72;--accent-t:#D63F72;--accent-soft:#FDE6EE;--accent-ink:#9A2550;
   --ink:#25131A;--ink-2:#5B454E;--ink-3:#75606A;--line:rgba(60,10,30,.08);--line-2:rgba(60,10,30,.17);
   --bg:#F8EFF2;--card:#FFFFFF;--chip:#F6ECF0;--up:#E0424A;--dn:#1F66DC;--warn:#935607;--warn-soft:#FFF0D0;
   --shadow-card:0 .06rem .12rem rgba(70,10,35,.04),0 .5rem 1.6rem rgba(70,10,35,.05);
