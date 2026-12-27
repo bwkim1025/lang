@@ -106,7 +106,7 @@ export function phraseGroups(units) {
     const opens = !groups.length || (unit.reading ? !prefix : unit.text === "お" || STANDALONE.test(unit.text));
     if (opens) groups.push([index]);
     else groups[groups.length - 1].push(index);
-    prefix = unit.text === "お";
+    prefix = unit.text === "お" || unit.text === "もう"; // もう一度처럼 뒤 낱말에 붙는 말
   });
   return groups;
 }

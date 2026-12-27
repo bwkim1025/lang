@@ -50,6 +50,7 @@ test("line groups keep kanji and the kana that follows together", () => {
   assert.deepEqual(text(coffee), ["コーヒーを", "一杯", "ください。"]);
   assert.deepEqual(text(JA.lessons[2].sentences[0]), ["どこが", "痛いですか。"]);
   assert.deepEqual(text(JA.lessons[0].sentences[4]).at(-1), "お願いします。");
+  assert.deepEqual(text(JA.lessons[4].sentences[7]), ["分かりました。", "もう一度", "お願いします。"]);
 });
 
 test("word colours come only from the scoring result", () => {
