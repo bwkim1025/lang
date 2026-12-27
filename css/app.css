@@ -528,3 +528,28 @@ dl.heard{margin:0;display:grid;gap:.1rem;font-family:inherit}
   .card.pad>.emp{flex:1 1 auto;display:grid;align-content:center}
   .card.pad>.mbtn{margin-top:auto}
 }
+
+/* ── 반짝이는 자리(2026-12-28 제안) ──
+   한 화면에 한 곳, 로즈 면 위의 흰빛, transform·opacity 만 쓴다. 글자를 가리거나 자리를 밀지 않는다.
+   prefers-reduced-motion 에서는 멈춘 모습만 남고, 탭이 가려지면(html.away) 멈춘다. */
+html.away *,html.away *::before,html.away *::after{animation-play-state:paused!important}
+/* 1) 90점 이상을 받은 순간: 점수 곁에서 별빛 셋이 한 번 반짝인다 */
+.live .big{position:relative}
+.live .big.fx::before,.live .big.fx::after,.live .big.fx small::after{content:"";position:absolute;width:.44em;height:.44em;background:#fff;pointer-events:none;opacity:0;
+  clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);animation:twinkle 1.1s cubic-bezier(.2,.7,.3,1) 1 both}
+.live .big.fx::before{left:-.56em;top:.02em}
+.live .big.fx::after{left:-.2em;top:-.34em;width:.26em;height:.26em;animation-delay:.16s}
+.live .big.fx small{position:relative}
+.live .big.fx small::after{left:auto;right:-1.1em;top:-1.5em;width:.9em;height:.9em;animation-delay:.08s}
+@keyframes twinkle{0%{opacity:0;transform:scale(.2) rotate(-25deg)}38%{opacity:1;transform:scale(1) rotate(0)}100%{opacity:0;transform:scale(.55) rotate(30deg)}}
+/* 2) 오늘 연습을 마친 날: 이번 주 줄의 오늘 점에서 얇은 고리가 천천히 퍼진다 */
+/* 고리는 글자 밑으로 지나간다(.h-days 가 쌓임 틀, 고리는 그 맨 아래) */
+.h-days{isolation:isolate}
+.h-days .on.td i{position:relative}
+.h-days .on.td i::after{content:"";position:absolute;inset:-.22rem;z-index:-1;border-radius:50%;border:.08rem solid rgba(255,255,255,.75);pointer-events:none;animation:ping 2.8s ease-out infinite}
+.hero:has(.big.fx) .h-days .on.td i::after{animation-play-state:paused;opacity:0}
+@keyframes ping{from{transform:scale(.7);opacity:.85}to{transform:scale(2.2);opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  .live .big.fx::before,.live .big.fx::after,.live .big.fx small::after{animation:none;opacity:.9}
+  .h-days .on.td i::after{animation:none;opacity:.55}
+}

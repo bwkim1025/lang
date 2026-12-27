@@ -118,7 +118,7 @@ function liveHtml(s, model) {
   let text = "";
   if (isPlaying(ui)) text = ui.altAfter || ui.altClip ? "모델과 내 녹음을 번갈아 들어요" : ui.clipOn ? "내 녹음을 듣고 있어요" : "잘 듣고 따라 말해 보세요";
   else if (evaluation?.manual) text = RATED[evaluation.score] || "점수를 남겼어요";
-  else if (evaluation) return `<div class="live" id="live" role="status"><b class="big num" id="score">${evaluation.score}<small>점</small></b><span class="say">${esc(evaluation.label)}</span></div>`;
+  else if (evaluation) return `<div class="live" id="live" role="status"><b class="big num${evaluation.score >= 90 && Date.now() - (ui.result?.at || 0) < 1200 ? " fx" : ""}" id="score">${evaluation.score}<small>점</small></b><span class="say">${esc(evaluation.label)}</span></div>`;
   else if (s.selfMode) text = s.clip ? "번갈아 듣고 점수를 골라 주세요" : "듣고 나서 녹음해 비교해 보세요";
   else {
     const best = bestOf(s, model.sentence.id);

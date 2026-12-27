@@ -554,7 +554,7 @@ function applyTakeResult(model, result, recognition) {
       source: "recognition",
     });
     persist();
-    ui.result = { sentenceId: model.sentence.id, evaluation };
+    ui.result = { sentenceId: model.sentence.id, evaluation, at: Date.now() }; // at: 방금 받은 점수만 한 번 반짝이게
     ui.offerManual = false;
     ui.error = result.micError ? micErrorMessage(result.micError) : "";
   } else {
@@ -772,6 +772,8 @@ function boot() {
     if (event.persisted) paint();
   });
   window.addEventListener("hashchange", onRoute);
+  // 탭이 가려져 있는 동안에는 반짝임을 멈춘다(css 의 html.away)
+  document.addEventListener("visibilitychange", () => document.documentElement.classList.toggle("away", document.hidden));
   DARK.addEventListener("change", () => { applyTheme(); paint(); });
   WIDE.addEventListener("change", paint);
   let resizing = 0;
