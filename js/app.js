@@ -281,7 +281,7 @@ function isDark() {
 function applyTheme() {
   const dark = isDark();
   document.documentElement.classList.toggle("dark", dark);
-  $('meta[name="theme-color"]')?.setAttribute("content", dark ? "#AE365F" : "#D0386C");
+  $('meta[name="theme-color"]')?.setAttribute("content", dark ? "#C04D77" : "#EC6C96");
 }
 
 const sheetOpen = () => $("#sheet").classList.contains("open");

@@ -514,18 +514,3 @@ dl.heard{margin:0;display:grid;gap:.1rem;font-family:inherit}
   .miss-v{margin:-1.25rem -1.25rem -2rem}
   .grid>.card>.emp{margin-bottom:.6rem}
 }
-
-/* ── 대비: 로즈 면 위의 작은 흰 글자를 4.5:1 이상으로 ──
-   면 색을 같은 로즈 계열에서 진하게만 했습니다(위쪽 #EC6C96 → #D0386C). 자리·크기·모양은 그대로이고,
-   이 묶음을 지우면 시안 색 그대로 돌아갑니다. */
-:root{--r-a:#D0386C;--r-b:#C23166;--glass-t:rgba(96,8,42,.22)}
-.hero::before,.pband::before,.pst::before{background:radial-gradient(70% 45% at 85% 0%,rgba(255,235,225,.05),transparent 70%)}
-.h-l i,.tg rt,.tip,.tip.nt,.live .dim,.mn,.mt small,.g3 span,.rail .r-trs h2,.r-tr small,.h-snd.none p{opacity:1}
-.lseg,.hbt,.lis .rb,.seg.on-c{background:var(--glass-t)}
-.tg .miss{opacity:.72}
-.lgd .bad{color:#FFE39A}.lgd .miss{opacity:.92}
-@media (min-width:1100px){
-  .rail a.nv{color:#fff}
-  .rail .r-tools button,.rail .nv:hover,.r-tr:hover{background:var(--glass-t)}
-  .r-tr .lm{background:#fff;color:var(--r-c)}
-}
