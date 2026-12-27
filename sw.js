@@ -1,4 +1,4 @@
-const CACHE = "pronounce-shell-v14";
+const CACHE = "pronounce-shell-v15";
 
 const ASSETS = [
   "./",
