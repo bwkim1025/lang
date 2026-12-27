@@ -232,7 +232,7 @@ function fitTarget(model) {
   };
   // 줄 수가 적은 쪽이 충분히 크면 그쪽을 쓴다. 글자를 조금만 줄여 한 줄에 들어가면 한 줄로 둔다.
   let low = sizeFor(1);
-  if (low < top * 0.88) {
+  if (low < top * 0.85) {
     for (let lines = Math.min(2, most); lines <= most; lines += 1) {
       low = sizeFor(lines);
       if (low >= top * 0.74) break;
